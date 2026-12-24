@@ -12,7 +12,7 @@ let server: ChildProcess;
 let url = '';
 
 beforeAll(async () => {
-  server = spawn(process.execPath, ['server/index.ts'], { env: { ...process.env, PORT: '0', KV_FAST: '1' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  server = spawn(process.execPath, ['server/index.ts'], { env: { ...process.env, PORT: '0', KV_FAST: '1', RENDER: 'true' }, stdio: ['ignore', 'pipe', 'inherit'] });
   url = await new Promise<string>((done, fail) => {
     server.on('exit', () => fail(new Error('server stopped')));
     server.stdout!.on('data', (data) => {
@@ -28,14 +28,15 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** A tiny client that keeps the room up to date like the real one. */
 class Client {
-  ws = new WebSocket(`ws://${url}/ws`);
+  ws: WebSocket;
   secret: string;
   me = '';
   room: RoomSnapshot | null = null;
   inbox: ServerMsg[] = [];
 
-  constructor(secret: string) {
+  constructor(secret: string, headers = {}) {
     this.secret = secret;
+    this.ws = new WebSocket(`ws://${url}/ws`, { headers });
     this.ws.on('message', (data) => {
       const msg = JSON.parse(String(data)) as ServerMsg;
       this.inbox.push(msg);
@@ -69,8 +70,8 @@ class Client {
 }
 
 let count = 0;
-async function connect(secret = `test-secret-number-${++count}`) {
-  const client = new Client(secret);
+async function connect(secret = `test-secret-number-${++count}`, headers = {}) {
+  const client = new Client(secret, headers);
   await new Promise((done) => client.ws.once('open', done));
   await client.ask({ t: 'hello', secret }, 'hello');
   return client;
@@ -287,6 +288,18 @@ test('garbage does not stop the server', async () => {
   await client.until(() => client.inbox.some((m) => m.t === 'error' && m.code === 'tooFast'));
   const res = await fetch(`http://${url}/..%2f..%2fpackage.json`);
   expect(res.status).toBe(404);
+});
+
+test('behind the proxies of Render the limits count per player', async () => {
+  const from = (ip: string) => connect(undefined, { 'cf-connecting-ip': ip, 'x-forwarded-for': `${ip}, 10.0.0.1` });
+  const guess = async (client: Client) => (await client.ask({ t: 'join', code: '00000' }, 'error')).code;
+  const [tab, secondTab, other] = [await from('1.1.1.1'), await from('1.1.1.1'), await from('2.2.2.2')];
+  for (let i = 0; i < 15; i++) {
+    expect(await guess(tab)).toBe('noRoom');
+    expect(await guess(secondTab)).toBe('noRoom');
+  }
+  expect(await guess(tab)).toBe('tooFast');
+  expect(await guess(other)).toBe('noRoom');
 });
 
 test('a full table of bots plays to the end', async () => {

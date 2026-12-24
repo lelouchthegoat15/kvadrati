@@ -40,6 +40,9 @@ function allowIp(kind: 'create' | 'guess', ip: string) {
 const PRIVATE = /^(::1$|f[cd]|(::ffff:)?(127|10|192\.168|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.)/i;
 /** Behind such a proxy, the last forwarded address is the one the proxy saw. */
 function ipOf(req: IncomingMessage) {
+  // Render has several proxies in a row, and only the first of them (Cloudflare) sees the player.
+  const seen = process.env.RENDER && req.headers['cf-connecting-ip'];
+  if (seen) return String(seen);
   const direct = req.socket.remoteAddress ?? '';
   const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1)!.trim();
   return PRIVATE.test(direct) && forwarded ? forwarded : direct;
