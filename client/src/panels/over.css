@@ -1,0 +1,164 @@
+/* The winner's evening: the scene of the home page fills the screen, the list hangs left, a slip of paper right. Prefix .ov- */
+.ov { position: fixed; inset: 0; z-index: 40; overflow: hidden; background: #071319; --edge: 28px; --list: clamp(356px, 21vw, 404px); --face: 62px; }
+body:has(> .ov) .rm { visibility: hidden; overflow-x: clip; }
+
+.ov-top { position: absolute; top: 20px; right: 24px; z-index: 3; display: flex; align-items: center; gap: 2px; padding: 6px 10px; box-shadow: var(--lift); }
+.ov-tabs { position: absolute; z-index: 3; display: none; justify-content: center; gap: 8px; height: var(--bar); padding: 6px; }
+.ov-tabs button { flex: 1; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: var(--light-2); font-weight: 700; font-size: 16px; }
+.ov-tabs button[aria-pressed='true'] { color: var(--lamp); background: rgb(0 0 0 / 0.38); box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.6); }
+@media (max-width: 1240px), (max-aspect-ratio: 1/1) {
+  .ov-tabs { display: flex; }
+  .ov.list .ov-side, .ov.slip .ov-left { visibility: hidden; }
+}
+/* The headline stands above the list. Where both do not fit it wraps into a second column, and that one is cut off. */
+.ov-left {
+  position: absolute; z-index: 2; left: var(--edge); top: var(--edge); bottom: var(--edge); width: calc(var(--list) + 90px); pointer-events: none;
+  display: flex; flex-flow: column-reverse wrap; justify-content: space-between; align-content: flex-start; gap: 22px 120px; clip-path: inset(-60px 0 -60px -60px);
+}
+.ov-line {
+  margin-left: 4px; max-width: 470px; font-size: clamp(25px, 2.35vw, 47px); font-weight: 700; color: #fff6e2; white-space: nowrap;
+  text-shadow: 0 2px 3px rgb(6 30 42 / 0.55), 0 0 34px rgb(6 40 56 / 0.75);
+}
+.ov-line span { display: block; }
+
+/* ---------- the list: the steel plate with the bells of the house ---------- */
+.ov-list {
+  --row: clamp(28px, calc((100dvh - 330px) / var(--n)), 41px);
+  width: var(--list); max-height: 100%; pointer-events: auto;
+  display: flex; flex-direction: column; gap: 12px; padding: 28px 26px 26px; border-radius: 5px; box-shadow: var(--shadow);
+}
+.ov-first { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 15px; align-items: center; align-content: center; min-height: 86px; padding: 10px 16px 11px 13px; color: var(--light); }
+.ov-first .ui-badge { grid-row: 1 / 3; }
+.ov-first p { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: clamp(18px, 1.2vw, 23px); font-weight: 700; font-stretch: 84%; line-height: 1.2; }
+.ov-list p b, .ov-tag b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov i { font-style: normal; }
+.ov-first .long { font-size: clamp(16px, 1vw, 19px); }
+.ov-first i { font-size: 13px; font-weight: 700; color: var(--lamp); }
+.ov-rest { margin: 0; padding: 0; min-height: 0; overflow: auto; list-style: none; scrollbar-width: thin; scrollbar-color: var(--ink-2) transparent; }
+.ov-rest li { display: grid; grid-template-columns: calc(var(--row) - 5px) calc(var(--row) - 7px) minmax(0, 1fr); align-items: center; gap: 7px; height: var(--row); padding-right: 3px; }
+.ov-place { display: grid; place-items: center; height: calc(var(--row) - 5px); border: 1px solid transparent; border-image: var(--m-key); border-image-width: 9px; font-weight: 700; font-stretch: 84%; font-size: 15px; line-height: 1; text-shadow: 0 1px 0 rgb(255 255 255 / 0.55); }
+/* a name on paper behind plastic, written by hand */
+.ov-tag {
+  display: flex; align-items: center; gap: 5px; min-width: 0; height: calc(var(--row) - 8px); padding: 0 8px 1px; border-radius: 3px;
+  background: linear-gradient(172deg, rgb(255 255 255 / 0.6) 0 36%, transparent 37%), linear-gradient(#fbf6e6, #ebe2c9);
+  box-shadow: 0 0 0 2px #6d7b7e, 0 0 0 3px rgb(255 255 255 / 0.45), inset 0 1px 4px rgb(60 40 0 / 0.35); color: #1b2b57; font: 400 16px/1.15 var(--hand);
+}
+.ov-tag b { font-weight: 400; font-size: min(19px, calc(var(--row) - 11px)); }
+.me .ov-tag { background-image: linear-gradient(172deg, rgb(255 255 255 / 0.5) 0 36%, transparent 37%), linear-gradient(#ffe27a, #ffc93f); }
+.ov-tag > .num { flex: none; margin-left: auto; color: #57554d; }
+
+.ov-next { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ov-next > :first-child { grid-column: 1 / 3; }
+.ov-next .ghost { position: relative; padding-inline: 8px; font-size: 15px; font-stretch: 84%; }
+.ov-unread { position: absolute; top: -7px; right: -3px; display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 3px 5px; border-radius: 9px; background: linear-gradient(#ffcf55, #ffae1f); color: #2a1700; font-size: 13px; line-height: 1.1; font-weight: 700; box-shadow: 0 0 14px -2px rgb(255 172 28 / 0.6), 0 2px 4px rgb(0 0 0 / 0.5); }
+.ov-unread svg { width: 13px; height: 13px; }
+.ov-wait { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 16px; font-size: 15px; line-height: 1.3; color: var(--light-2); }
+
+/* ---------- the slip: comes out of the machine when the name is lit, written by hand ---------- */
+.ov-side {
+  position: absolute; right: var(--edge); bottom: var(--edge); z-index: 2; width: clamp(340px, 21vw, 392px); max-height: calc(100dvh - 2 * var(--edge) - 56px);
+  display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; border-radius: 5px; box-shadow: var(--shadow);
+}
+.ov-roll { position: relative; min-height: 0; padding: 6px 8px 4px; overflow: hidden auto; scrollbar-width: none; }
+.ov-roll::before { content: ''; position: absolute; z-index: 2; inset: 0 0 auto; height: 12px; border-radius: 6px; background: linear-gradient(#01070a 0 6px, #21404b 7px, #0d2731 12px); box-shadow: inset 0 2px 3px #000, 0 5px 7px -2px rgb(0 0 0 / 0.55); }
+.ov-slip {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 28px 22px 32px; color: #16242a; font: 400 18px/1.25 var(--hand);
+  background: linear-gradient(rgb(30 40 40 / 0.4), transparent 26px, transparent calc(100% - 40px), rgb(90 80 50 / 0.18)), #f4f1e6;
+  --tooth: 9px; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--tooth) 100%;
+}
+.ov-slip > p { font-size: 20px; text-align: center; }
+.ov-slip ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.ov-slip ul li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
+.ov-slip ul b { display: block; font: 400 22px/1.2 var(--marker); }
+
+.ov-more { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ov-more .ui-btn { padding-inline: 8px; font-size: 15px; font-stretch: 84%; }
+.ov-share { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.ov-share a, .ov-share button { display: grid; place-items: center; height: 44px; padding: 0; border: 1px solid transparent; border-image: var(--m-key); border-image-width: 13px; background: none; color: var(--ink); transition: filter 0.12s; }
+.ov-share a:hover, .ov-share button:hover { filter: brightness(1.14); }
+.ov-share a:active, .ov-share button:active { filter: brightness(0.82); transform: scale(0.97); }
+.ov-share svg { width: 19px; height: 19px; }
+.ov-share a svg { fill: currentColor; }
+
+/* ---------- list and receipt follow the show ---------- */
+.ov-first > *, .ov-rest .ui-badge, .ov-tag > * { animation: ov-in 0.28s var(--ease) var(--at) both paused; }
+.ov-line span:nth-child(n + 2) { animation: ov-in 0.4s var(--ease) calc(var(--name) + 700ms) both paused; }
+.ov-slip { animation: ov-print 1.5s steps(16) calc(var(--name) + 1300ms) both paused; }
+.ov.on :is(.ov-first > *, .ov-rest .ui-badge, .ov-tag > *, .ov-line span, .ov-slip) { animation-play-state: running; }
+.ov.again :is(.ov-first > *, .ov-rest .ui-badge, .ov-tag > *, .ov-line span, .ov-slip) { animation: none; }
+@keyframes ov-in { from { opacity: 0; transform: translateY(-7px); } }
+@keyframes ov-print { from { transform: translateY(-101%); } }
+@media (prefers-reduced-motion: reduce) { .ov :is(.ov-first > *, .ov-rest .ui-badge, .ov-tag > *, .ov-line span, .ov-slip) { animation: none !important; } }
+
+/* ---------- without WebGL: the picture with the name and the balls laid over it ---------- */
+.hs > .hs-still { inset: auto; left: 50%; top: 62%; width: max(100vw, 100dvh * var(--r)); height: auto; aspect-ratio: var(--r); transform: translate(-50%, -62%); }
+.hs-still > * { position: absolute; }
+.hs-still > img { width: 100%; height: 100%; }
+.hs-still > i { mix-blend-mode: color; opacity: 0.8; }
+.hs-still > svg { fill: #fff3cf; filter: drop-shadow(0 0 2px #ffb326) drop-shadow(0 0 8px #ffa60d); }
+.hs-still > span { aspect-ratio: 1; transform: translate(-50%, -99%); }
+
+/* ---------- lower windows ---------- */
+@media (max-height: 800px) and (min-aspect-ratio: 1/1) {
+  .ov { --edge: 18px; --face: 56px; }
+  .ov-top { top: 14px; right: 18px; }
+  .ov-list { gap: 10px; padding: 24px 22px; }
+  .ov-tag b { font-size: min(17.5px, calc(var(--row) - 11px)); }
+  .ov-slip ul b { font-size: 20px; }
+  .ov-first { min-height: 74px; }
+  .ov-next .big { min-height: 54px; padding-block: 8px 10px; }
+  .ov-side { padding: 15px 18px 18px; gap: 12px; }
+  .ov-slip { padding: 24px 16px 28px; gap: 12px; font-size: 17px; }
+}
+/* narrow windows and tablets on their side: list and receipt share the left side */
+@media (max-width: 1240px) and (min-aspect-ratio: 1/1) {
+  .ov { --bar: 50px; --list: min(44vw, 360px); }
+  .ov-left { bottom: calc(var(--edge) + var(--bar) + 8px); }
+  .ov-side { left: var(--edge); right: auto; bottom: calc(var(--edge) + var(--bar) + 8px); width: var(--list); max-height: calc(100dvh - 2 * var(--edge) - var(--bar) - 8px); }
+  .ov-tabs { left: var(--edge); bottom: var(--edge); width: var(--list); border-radius: 5px; box-shadow: var(--shadow); }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .ov { --edge: 10px; --face: 32px; --bar: 42px; }
+  .ov-list { --row: 28px; gap: 7px; padding: 13px 16px; }
+  .ov-first { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 46px; padding: 5px 13px 6px 9px; column-gap: 11px; }
+  .ov-first .ui-badge { grid-row: auto; }
+  .ov-first .ui-bulbs { width: auto; height: 20px; }
+  .ov-next { gap: 5px; }
+  .ov-next .ui-btn, .ov-wait { min-height: 40px; padding-block: 4px 6px; font-size: 14px; }
+}
+
+/* ---------- phones and upright tablets: scene above, one sheet and its tabs below ---------- */
+@media (max-aspect-ratio: 1/1) {
+  .ov { --bar: calc(58px + env(safe-area-inset-bottom)); --face: 34px; }
+  .ov .hs { top: -46px; }
+  .ov-line { display: none; }
+  .ov-top { top: 10px; right: 10px; padding: 3px 8px; }
+  .ov-tabs { inset: auto 0 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 24px -8px rgb(2 9 13 / 0.8); }
+  .ov-tabs button { flex: 0 1 200px; }
+  .ov-left { display: contents; }
+  .ov-list, .ov-side { position: absolute; z-index: 2; left: 50%; right: auto; bottom: calc(var(--bar) + 8px); width: min(100vw - 16px, 520px); transform: translateX(-50%); }
+  .ov-list { --row: 29px; gap: 7px; padding: 17px 16px 15px; max-height: calc(100dvh - var(--bar) - 8px - max(46dvh, 280px)); }
+  .ov-side { padding: 14px; max-height: calc(100dvh - var(--bar) - 8px - 200px); }
+  .ov-first { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 48px; padding: 5px 13px 6px 9px; column-gap: 11px; }
+  .ov-first .ui-badge { grid-row: auto; }
+  .ov-first .ui-bulbs { width: auto; height: 20px; }
+  .ov-next { gap: 6px; }
+  .ov-next .big, .ov-wait { min-height: 50px; padding-block: 6px 8px; }
+  .ov.many .hs { top: -60px; }
+  .ov.many .ov-list { --row: 27px; }
+  .ov.many .ov-rest { display: grid; grid: repeat(var(--half), var(--row)) / auto-flow minmax(0, 1fr); column-gap: 10px; }
+  .ov.many .ov-list { padding-inline: 11px; }
+  .ov.many .ov-rest li { grid-template-columns: 19px 21px minmax(0, 1fr); gap: 3px; padding: 0 2px 0 0; }
+  .ov.many .ov-place { height: 22px; font-size: 13px; border-image-width: 6px; }
+  .ov.many .ov-tag { margin-left: 2px; padding: 0 3px; }
+  .ov.many .ov-tag b { font-size: 16px; letter-spacing: -0.03em; }
+  .ov.many .ov-tag > .num { display: none; }
+  .hs > .hs-still { top: 12%; transform: translate(-50%, -12%); }
+}
+
+@media (max-aspect-ratio: 1/1) and (min-width: 600px) { .ov .hs, .ov.many .hs { top: -100px; } }
+
+/* the button that brings the evening back (App.tsx) */
+.gp-over-back { position: absolute; z-index: 20; left: 50%; top: 46%; transform: translate(-50%, -50%); }
+.gp-over-back:active:not(:disabled) { transform: translate(-50%, calc(-50% + 2px)); }
+@media (max-width: 1080px) { .gp-over-back { top: 57%; } }

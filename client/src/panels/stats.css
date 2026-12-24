@@ -1,0 +1,67 @@
+/* ---------- statistics: one long sheet, written by hand, that moves as a whole. Prefix .gs- ---------- */
+.ui-modal.gs { --pen: var(--stamp-blue); --line: rgb(12 33 42 / 0.2); max-height: none; margin: auto; overflow: visible; padding: 34px 48px 38px; font: 400 18px/1.25 var(--hand); }
+.gs::after { content: ''; position: absolute; inset: calc(100% - 1px) 0 auto; height: 8px; background: linear-gradient(90deg, #dcd9d0, #cbd1ce 50%, #b8d6df); mask: conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) 50% / 14px 100%; }
+.ui-modal.gs > .ui-close { position: sticky; float: right; top: 12px; right: auto; width: 44px; height: 44px; margin: -18px -32px 0 0; }
+.ui-modal.gs > h2 { margin: 0; padding: 0; font: 400 46px/1.1 var(--marker); }
+.gs > h3 { margin: 20px 0 6px; font: 400 24px/1.2 var(--marker); }
+.gs b { font-weight: 400; }
+
+.gs-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 28px; margin-top: 10px; padding: 6px 0 10px; border-block: 2px solid var(--ink); font-size: 20px; }
+.gs-facts b { font: 400 40px/1.15 var(--marker); margin-right: 3px; }
+
+/* wealth on squared paper */
+.gs-chart svg { display: block; overflow: visible; touch-action: pan-y; cursor: crosshair; }
+.gs-chart text { fill: #3a4d55; font-size: 17px; }
+.gs-chart text.now { fill: var(--ink); font-family: var(--marker); font-size: 19px; }
+.gs-chart pattern path { fill: none; stroke: rgb(36 110 130 / 0.17); }
+.gs-chart .grid { stroke: rgb(36 110 130 / 0.42); }
+.gs-chart .base { stroke: var(--ink); stroke-width: 1.5; }
+.gs-chart .cross { stroke: var(--stamp); stroke-width: 1.4; }
+.gs-chart :is(.line, .ink, .link) { fill: none; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.gs-chart .ink { stroke: #1a2a30; }
+.gs-chart .link { stroke: rgb(12 33 42 / 0.45); }
+.gs-chart .hit { fill: none; stroke: transparent; stroke-width: 14; }
+.gs-chart .dot { stroke: #1a2a30; stroke-width: 1.4; pointer-events: none; }
+.gs-chart .faded { opacity: 0.16; }
+.gs-chart :is(path, foreignObject) { transition: opacity 0.15s; }
+.gs-chart .ui-toy { box-shadow: 0 0 0 1.2px #1a2a30; }
+.gs-chart foreignObject > .ui-badge { margin: 2px; }
+.gs-label { display: flex; align-items: center; gap: 8px; height: 26px; line-height: 1.2; white-space: nowrap; }
+.gs-label span:not(.ui-badge) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.gs-label b { margin-left: auto; }
+
+/* players */
+.gs > .ui-select, .gs-table .worth { display: none; }
+.gs-table { width: 100%; margin-top: 14px; border-collapse: collapse; }
+.gs-table :is(th, td) { padding: 4px 7px 5px; font-weight: 400; text-align: right; white-space: nowrap; }
+.gs-table thead th { vertical-align: bottom; white-space: normal; font-size: 16px; line-height: 1.1; }
+.gs-table th:first-child { width: 1px; padding: 4px 18px 5px 4px; text-align: left; }
+.gs-table .ui-who { font-weight: 400; font-size: 20px; }
+.gs-table .ui-who b { font-family: var(--marker); }
+.gs-table tbody tr { border-top: 1px solid var(--line); }
+.gs-table tbody tr:first-child { border-top: 2px solid var(--ink); }
+.gs-table tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+.gs-table tr.hot { background: rgb(12 33 42 / 0.07); }
+.gs-table .zero { color: rgb(12 33 42 / 0.4); }
+/* the highest number of a column, circled with a pen */
+.gs-ring { position: relative; }
+.gs-ring::after { content: ''; position: absolute; inset: -3px -9px -4px; border: 2px solid var(--pen); border-radius: 48% 52% 55% 45% / 62% 48% 56% 44%; transform: rotate(-2.5deg); pointer-events: none; }
+.gs-ring.bad { --pen: var(--stamp); }
+.gs-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 28px; margin-top: 10px; font-size: 17px; color: #43565e; }
+
+.gs-open { width: 100%; }
+
+@media (max-width: 760px) {
+  .ui-modal.gs { width: calc(100% + 16px); margin: auto -8px; padding: 22px 16px 26px; }
+  .ui-modal.gs > .ui-close { margin: -10px -10px 0 0; top: 6px; }
+  .ui-modal.gs > h2 { font-size: 36px; }
+  .gs-facts { display: grid; grid-template-columns: 1fr 1fr; font-size: 19px; }
+  .gs-facts b { font-size: 32px; }
+  /* one column at a time; the list above it says which */
+  .gs > .ui-select { display: block; width: 100%; margin-top: 12px; font: 400 20px/1.2 var(--marker); }
+  .gs-table { margin-top: 0; }
+  .gs-table thead, .gs-table td:not(.picked) { display: none; }
+  .gs-table td.picked { display: table-cell; font-size: 20px; }
+  .gs-table :is(th, td) { height: 40px; }
+  .gs-table tbody tr:first-child { border-top: 0; }
+}

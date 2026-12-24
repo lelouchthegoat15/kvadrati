@@ -1,0 +1,295 @@
+/* The board. --u is one tile width; every size on the ring is a multiple of it.
+   Glaze, sign enamel and steel are sheets as large as the ring: each tile shows its own part, so the street lamp in the upper left lights all of them together. */
+
+/* ---------- ring ---------- */
+.bd { container: ring / inline-size; width: 100%; aspect-ratio: 1; }
+.bd-grid {
+  --u: calc(100cqi / var(--n));
+  display: grid; width: 100%; height: 100%; gap: calc(var(--u) * var(--gap)); padding: calc(var(--u) * 0.04);
+  grid-template-columns: calc(var(--u) * var(--d)) repeat(var(--side), var(--u)) calc(var(--u) * var(--d));
+  grid-template-rows: calc(var(--u) * var(--d)) repeat(var(--side), var(--u)) calc(var(--u) * var(--d));
+  border: calc(var(--u) * (var(--kerb) - 0.04)) solid transparent; border-image: url(./skin/ring-kerb.webp) 48 stretch;
+  border-radius: calc(var(--u) * 0.07); background: #060e13;
+  box-shadow: 0 calc(var(--u) * 0.06) calc(var(--u) * 0.1) rgb(2 9 13 / 0.7), calc(var(--u) * 0.12) calc(var(--u) * 0.4) calc(var(--u) * 0.6) calc(var(--u) * -0.06) rgb(2 9 13 / 0.85);
+}
+.bd-mini { display: block; flex: none; }
+
+.bd-tile {
+  --sheet: url(./skin/ring-glaze.webp);
+  --spill: none;
+  position: relative; z-index: 1; display: flex; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: calc(var(--u) * 0.075);
+  background: radial-gradient(110% 80% at 0 0, rgb(255 236 200 / 0.15), transparent 62%), var(--spill), var(--sheet) calc(var(--u) * var(--x) * -1) calc(var(--u) * var(--y) * -1) / calc(var(--u) * var(--n)) #17313b;
+  box-shadow: 0 calc(var(--u) * 0.03) 0 #02080b, calc(var(--u) * 0.02) calc(var(--u) * 0.05) calc(var(--u) * 0.06) #000;
+  color: #fbf4e4; text-align: center;
+}
+.bd-tile::before { /* bevel */
+  content: ''; position: absolute; inset: 0; border: calc(var(--u) * 0.12) solid transparent; border-image: url(./skin/ring-edge.webp) 24 stretch;
+}
+/* --at: where its light is. */
+.bd-tile.top { --at: 50% 76%; flex-direction: column; }
+.bd-tile.bottom { --at: 50% 24%; flex-direction: column-reverse; }
+.bd-tile.left { --at: 76% 50%; flex-direction: row; }
+.bd-tile.right { --at: 24% 50%; flex-direction: row-reverse; }
+.k-property.top { --at: 50% 100%; }
+.k-property.bottom { --at: 50% 0; }
+.k-property.left { --at: 100% 50%; }
+.k-property.right { --at: 0 50%; }
+.bd-tile:hover { filter: brightness(1.14); }
+.bd-tile.selected, .bd-tile:focus-visible { z-index: 2; outline: 0; }
+.bd-tile.selected::after, .bd-tile:focus-visible::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: inset 0 0 0 max(2px, calc(var(--u) * 0.04)) var(--lamp), inset 0 0 calc(var(--u) * 0.16) rgb(255 190 46 / 0.6), 0 0 calc(var(--u) * 0.3) var(--lamp);
+}
+
+.bd-text {
+  position: relative; z-index: 2; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--u) * 0.05); padding: calc(var(--u) * 0.1) calc(var(--u) * 0.05);
+}
+/* What can be bought has its price at the outer edge of the upper and the lower row, and the name in the middle of what is left. */
+:is(.k-property, .k-airport, .k-company).top > .bd-text { flex-direction: column-reverse; }
+:is(.k-property, .k-airport, .k-company):is(.top, .bottom) .bd-name { margin: auto 0; }
+.k-property.top > .bd-text { padding-bottom: calc(var(--u) * 0.09); }
+.k-property.bottom > .bd-text { padding-top: calc(var(--u) * 0.09); }
+.k-property.left > .bd-text { padding-right: calc(var(--u) * 0.09); }
+.k-property.right > .bd-text { padding-left: calc(var(--u) * 0.09); }
+.bd-name {
+  font-size: calc(var(--u) * var(--size));
+  font-weight: 700; font-stretch: 62%; line-height: 1.04; word-spacing: 0.08em; white-space: pre; text-shadow: 0 1px 2px rgb(0 8 14 / 0.9), 0 0 5px rgb(0 8 14 / 0.55);
+}
+.bd-under { /* price: a pale plate. Rent: lit up */
+  padding: 0.14em 0.5em 0.1em; border-radius: 0.28em; font-size: max(calc(var(--u) * 0.19), min(12.5px, calc(var(--u) * 0.3))); font-weight: 700; font-stretch: 72%; line-height: 1.1; white-space: nowrap;
+  background: rgb(255 250 235 / 0.2); box-shadow: inset 0 1px 0 rgb(255 250 235 / 0.28), inset 0 -1px 0 rgb(0 10 18 / 0.3), 0 1px 2px rgb(0 8 14 / 0.5); text-shadow: 0 1px 1px rgb(0 8 14 / 0.6);
+}
+.owned .bd-under {
+  background: color-mix(in oklab, var(--o) 24%, #fffaf0); color: var(--ink); font-weight: 780; text-shadow: none;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(0 10 20 / 0.25), 0 1px 3px rgb(0 6 10 / 0.7);
+}
+
+/* ---------- picture ---------- */
+.bd-pic { position: relative; z-index: 3; flex: none; align-self: center; width: calc(var(--u) * (var(--window) - 0.06)); aspect-ratio: 1; }
+.top > .bd-pic { margin-bottom: calc(var(--u) * 0.1); }
+.bottom > .bd-pic { margin-top: calc(var(--u) * 0.1); }
+.left > .bd-pic { margin-right: calc(var(--u) * 0.1); }
+.right > .bd-pic { margin-left: calc(var(--u) * 0.1); }
+:is(.left, .right):not(.k-property) > .bd-text { padding-inline: calc(var(--u) * 0.1) 0; }
+.right:not(.k-property) > .bd-text { padding-inline: 0 calc(var(--u) * 0.1); }
+.bd-pic > .ui-img { position: relative; width: 100%; height: 100%; }
+.bd-pic.emoji { font-size: calc(var(--u) * 0.5); }
+.bd-tile:is(.k-airport, .k-company, .k-card) > .bd-pic > .ui-img { filter: drop-shadow(calc(var(--u) * 0.02) calc(var(--u) * 0.035) calc(var(--u) * 0.03) rgb(0 8 14 / 0.6)); }
+
+.bd-mark { position: absolute; right: -6%; bottom: 0; width: 40%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 max(1px, calc(var(--u) * 0.025)) #f4f1e6, 0 calc(var(--u) * 0.02) calc(var(--u) * 0.06) calc(var(--u) * 0.02) rgb(0 8 14 / 0.7); }
+.bd-mark > .ui-img { width: 100%; height: 100%; }
+
+/* A city: its flag as a round sign on the edge of the yard, and the same flag as a cloth over the whole card, in the dusk. */
+.bd-cloth { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.bd-cloth > .ui-img { width: 100%; height: 100%; scale: 1.25; opacity: 0.85; filter: blur(calc(var(--u) * 0.1)) saturate(1.35) brightness(0.58); }
+.bd-cloth.flag > .ui-img { object-fit: fill; }
+.bd-cloth.emoji { font-size: calc(var(--u) * 1.6); }
+.bd-cloth::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgb(255 236 200 / 0.16), transparent 42%, rgb(1 9 15 / 0.42)); }
+.bd-tile::before { z-index: 1; }
+.k-property > .bd-pic { width: calc(var(--u) * (var(--coin) - 0.1)); }
+.k-property { --half-in: calc(var(--u) * (0.05 - var(--coin) / 2)); /* the edge of the card runs through the middle of the sign */ }
+.k-property.top > .bd-pic { margin-bottom: var(--half-in); }
+.k-property.bottom > .bd-pic { margin-top: var(--half-in); }
+.k-property.left > .bd-pic { margin-right: var(--half-in); }
+.k-property.right > .bd-pic { margin-left: var(--half-in); }
+.k-property > .bd-pic > .ui-img { border-radius: 50%; overflow: hidden; }
+.k-property > .bd-pic::before { /* the rim: enamel in the colour of the set */
+  content: ''; position: absolute; inset: calc(var(--u) * -0.05); border-radius: 50%; background: linear-gradient(135deg, rgb(255 250 235 / 0.62), rgb(255 250 235 / 0.06) 42%, rgb(0 12 22 / 0.42)), var(--g);
+  box-shadow: 0 0 0 max(1px, calc(var(--u) * 0.016)) #04121a, calc(var(--u) * 0.03) calc(var(--u) * 0.07) calc(var(--u) * 0.1) calc(var(--u) * 0.01) rgb(0 5 9 / 0.8);
+}
+.k-property > .bd-pic::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(75% 50% at 34% 12%, rgb(255 252 240 / 0.42), transparent 72%); box-shadow: 0 0 0 max(1px, calc(var(--u) * 0.014)) rgb(0 8 13 / 0.7), inset calc(var(--u) * 0.02) calc(var(--u) * 0.04) calc(var(--u) * 0.06) rgb(0 5 9 / 0.45); }
+
+/* Somebody lives here: the light is on, in the owner's colour, and the cloth takes that colour as well. */
+.owned {
+  --half: oklch(from var(--o) 0.5 calc(c * 0.78) h); --shade: oklch(from var(--o) 0.37 calc(c * 0.58) h); /* equally dark for all twelve colours: names keep 5:1 */
+  --spill: radial-gradient(circle at var(--at), var(--o) calc(var(--u) * 0.34), var(--half) calc(var(--u) * 0.72), var(--shade) calc(var(--u) * 1.15), color-mix(in srgb, var(--shade) 72%, transparent) calc(var(--u) * 1.7));
+}
+.owned > .bd-cloth { mix-blend-mode: luminosity; opacity: 0.3; }
+.owned > .bd-cloth::after { display: none; }
+.owned.k-property:not(.shut) > .bd-pic::before { box-shadow: 0 0 0 max(1px, calc(var(--u) * 0.016)) color-mix(in oklab, var(--o) 35%, #04101a), 0 0 calc(var(--u) * 0.2) calc(var(--u) * 0.07) var(--o); }
+
+/* What was built stands in front of the sign. A lit house number says how many floors it has. */
+.bd-house { position: absolute; z-index: 1; left: 50%; bottom: 2%; width: calc(var(--u) * var(--wide)); aspect-ratio: 200 / 240; translate: -50%; background: 50% 100% / 100% 100% no-repeat; filter: drop-shadow(calc(var(--u) * 0.015) calc(var(--u) * 0.02) calc(var(--u) * 0.03) rgb(0 6 12 / 0.75)); transform-origin: 50% 100%; animation: bd-drop 0.55s; }
+@keyframes bd-drop {
+  0% { transform: translateY(-70%); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  45% { transform: scaleY(0.9); opacity: 1; animation-timing-function: ease-out; }
+  70% { transform: scaleY(1.03); animation-timing-function: ease-in-out; }
+}
+.f1 .bd-house { --wide: 0.98; background-image: url(./skin/b1.webp); }
+.f2 .bd-house { --wide: 0.92; background-image: url(./skin/b2.webp); }
+.f3 .bd-house { --wide: 0.84; background-image: url(./skin/b3.webp); }
+.f4 .bd-house { --wide: 0.76; background-image: url(./skin/b4.webp); }
+.f5 .bd-house { --wide: 0.8; background-image: url(./skin/b5.webp); }
+.bd-tile:is(.f1, .f2, .f3, .f4, .f5) > .bd-pic > .ui-img { filter: brightness(0.72); }
+.bd-floors {
+  position: absolute; z-index: 2; right: -16%; bottom: -10%; min-width: 1.5em; padding: 0.16em 0.2em 0.1em; border-radius: 0.3em;
+  background: linear-gradient(#fff0bf, #ffc044); color: #2a1700; font-size: max(calc(var(--u) * 0.2), 10.5px); font-weight: 820; line-height: 1.05; text-align: center;
+  box-shadow: 0 0 0 max(1px, calc(var(--u) * 0.018)) #1b1103, 0 0 calc(var(--u) * 0.13) var(--lamp);
+}
+
+/* mortgaged: light out, shutter down, the owner only as a thin line */
+.shut { --spill: none; }
+.shut > .bd-cloth { opacity: 0.16; }
+.bd-shutter { position: absolute; z-index: 1; inset: 0; background: url(./skin/ring-shutter.webp) center / 100% 100%; box-shadow: 0 0 0 max(1.5px, calc(var(--u) * 0.026)) var(--o), 0 calc(var(--u) * 0.04) calc(var(--u) * 0.08) #000; border-radius: calc(var(--u) * 0.05); animation: bd-shut 0.4s cubic-bezier(0.5, 0, 0.8, 0.6); }
+.k-property .bd-shutter { border-radius: 50%; }
+@keyframes bd-shut { from { clip-path: inset(0 0 100%); } }
+
+/* sold: the tube flickers, catches, and the light spreads (its pool on the ground is further down) */
+.lit > .bd-pic { animation: bd-flicker 1.1s linear; }
+@keyframes bd-flicker {
+  0%, 7%, 13%, 24%, 30%, 36% { filter: brightness(0.14) saturate(0.6); }
+  8%, 12%, 25%, 29% { filter: brightness(0.9); }
+  37% { filter: brightness(2.4); }
+  60% { filter: brightness(1.35); }
+}
+.bd-flash { position: absolute; inset: 0; z-index: 4; border-radius: inherit; background: radial-gradient(circle at var(--at), #fff, color-mix(in oklab, var(--o, var(--lamp)) 60%, transparent) 60%); box-shadow: 0 0 calc(var(--u) * 0.5) calc(var(--u) * 0.1) var(--o, var(--lamp)); opacity: 0; animation: bd-flash 1.1s linear; pointer-events: none; }
+@keyframes bd-flash { 0%, 36% { opacity: 0; } 39% { opacity: 0.85; } 70%, 100% { opacity: 0; } }
+
+/* ---------- other materials ---------- */
+.k-airport { --sheet: url(./skin/ring-sign.webp); outline: max(1px, calc(var(--u) * 0.014)) solid rgb(255 255 255 / 0.55); outline-offset: calc(var(--u) * -0.05); }
+.k-airport:is(.top, .bottom) > .bd-text { gap: calc(var(--u) * 0.03); }
+.k-company { --sheet: url(./skin/ring-steel.webp); color: var(--ink); }
+.k-company .bd-name { font-weight: 760; text-shadow: 0 1px 0 rgb(255 255 255 / 0.4); }
+.k-company:not(.owned) .bd-under { background: rgb(8 30 40 / 0.1); box-shadow: inset 1px 1px 1px rgb(0 12 20 / 0.45), 0 1px 0 rgb(255 255 255 / 0.4); text-shadow: none; }
+.k-company > .bd-text::before { content: ''; position: absolute; inset: calc(var(--u) * 0.06); background: url(./skin/ring-rivet.webp) var(--screw, 0 100%) / calc(var(--u) * 0.085) no-repeat, url(./skin/ring-rivet.webp) var(--screw2, 100% 100%) / calc(var(--u) * 0.085) no-repeat; }
+.k-company.top { --screw: 0 0; --screw2: 100% 0; }
+.k-company.left { --screw: 0 0; --screw2: 0 100%; }
+.k-company.right { --screw: 100% 0; }
+.owned.k-airport:not(.shut) { --spill: radial-gradient(circle at var(--at), var(--o) calc(var(--u) * 0.3), color-mix(in srgb, var(--half) 80%, transparent) calc(var(--u) * 0.6), color-mix(in srgb, var(--shade) 30%, transparent) calc(var(--u) * 1), transparent calc(var(--u) * 1.5)); }
+.owned.k-company:not(.shut) { --spill: radial-gradient(circle at var(--at), var(--o) calc(var(--u) * 0.42), color-mix(in srgb, var(--o) 62%, transparent) calc(var(--u) * 0.66), color-mix(in srgb, var(--o) 24%, transparent) calc(var(--u) * 1), transparent calc(var(--u) * 1.4)); }
+.k-card { background: linear-gradient(118deg, rgb(150 205 228 / 0.2) 0 30%, transparent 30.6%), #050d12; }
+.k-card.d-phone { color: #ffd766; }
+.k-card.d-chat { color: #8fe3ea; }
+.k-tax { color: var(--ink); }
+.k-tax > .bd-text::before { content: none; }
+.k-tax > .bd-pic { position: static; z-index: auto; }
+.k-tax > .bd-pic::before { content: ''; position: absolute; inset: calc(var(--u) * 0.035); z-index: -1; border: calc(var(--u) * 0.3) solid transparent; border-image: url(./skin/ring-bill.webp) 32 fill stretch; }
+.k-tax .bd-name, .k-tax .bd-under { text-shadow: none; }
+.k-tax .bd-under { padding: 0; background: none; box-shadow: none; }
+
+/* ---------- corners: each with its own place and light ---------- */
+.bd-tile.corner { display: block; overflow: hidden; color: #fff8e8; background: url(./skin/ring-start.webp) center / cover; }
+.corner .bd-pic { position: absolute; left: 21%; top: 5%; width: 58%; height: 58%; margin: 0; }
+.corner > .bd-text { position: absolute; inset: 62% 0 5%; padding: 0; gap: calc(var(--u) * 0.03); background: radial-gradient(closest-side, rgb(0 10 14 / 0.66), rgb(0 10 14 / 0.5) 55%, transparent); }
+.corner .bd-name { font-size: calc(var(--u) * var(--size) * 1.12); font-weight: 780; }
+.k-lift .bd-name { font-size: calc(var(--u) * var(--size)); }
+.corner .bd-under { padding: 0; background: none; box-shadow: none; font-size: calc(var(--u) * 0.27); font-weight: 800; text-shadow: 0 1px 2px rgb(0 8 14 / 0.75); }
+.k-lift.corner { background-image: url(./skin/ring-shaft.webp); }
+.k-lift .bd-pic { left: -3%; top: 33.5%; width: 60%; height: 60%; }
+.k-lift > .bd-text { inset: calc(var(--stairs) * 100%) 1.5% 0 51%; }
+.bd-stairs { --plate: max(42.5%, 50px); /* grows when the words need more room than the picture has */ position: absolute; inset: 0 0 calc(100% - var(--stairs) * 100%); display: flex; align-items: center; justify-content: center; padding-right: calc(100% - var(--plate)); background: linear-gradient(90deg, #e0d9c8 var(--plate), transparent var(--plate)), url(./skin/ring-stairs.webp) center / 100% 100%; color: var(--ink); font-size: max(calc(var(--u) * 0.165), min(11.5px, calc(var(--u) * 0.23))); font-weight: 700; font-stretch: 62%; line-height: 1.04; white-space: pre; box-shadow: 0 calc(var(--u) * 0.03) calc(var(--u) * 0.06) rgb(0 4 8 / 0.8); }
+.k-holiday.corner { background-image: url(./skin/ring-holiday.webp); color: var(--ink); }
+.k-holiday .bd-pic { left: 16%; top: -1%; width: 68%; height: 68%; }
+.k-holiday > .bd-text { background: none; }
+.k-holiday .bd-name { text-shadow: none; }
+.bd-pot { padding: calc(var(--u) * 0.045) calc(var(--u) * 0.08); border-radius: calc(var(--u) * 0.04); background: var(--glass); box-shadow: inset 1px 1px 2px #000, 0 1px 0 rgb(255 255 255 / 0.7); }
+.bd-pot > svg { display: block; width: auto; height: max(calc(var(--u) * 0.17), 8px); }
+.k-goToLift.corner { background-image: url(./skin/ring-goto.webp); }
+
+/* ---------- courtyard ---------- */
+.bd-centre {
+  grid-area: 2 / 2 / -2 / -2; position: relative; isolation: isolate; min-width: 0; min-height: 0;
+  border: calc(var(--u) * 0.09) solid transparent; border-image: url(./skin/ring-sill.webp) 48 stretch;
+  container: courtyard / size; background: #1b2226 url(./skin/yard.webp) center / cover; background-clip: padding-box;
+  box-shadow: inset calc(var(--u) * 0.1) calc(var(--u) * 0.12) calc(var(--u) * 0.24) rgb(2 9 13 / 0.9), inset 0 0 calc(var(--u) * 0.14) rgb(2 9 13 / 0.6);
+}
+.bd-glow { --c: calc(var(--side) * (1 + var(--gap)) - var(--gap) - 0.18); --u: calc(100cqi / var(--c)); position: absolute; inset: calc(var(--u) * -0.09); overflow: hidden; mix-blend-mode: color-dodge; pointer-events: none; }
+.bd-glow > i {
+  --p: calc(var(--u) * (var(--i) * (1 + var(--gap)) + 0.5));
+  position: absolute; width: calc(var(--u) * 2.6); height: calc(var(--u) * 2); margin-left: calc(var(--u) * -1.3); transform-origin: 50% 0;
+  background: currentColor; mask: url(./skin/ring-light.webp) center / 100% 100%;
+}
+.bd-glow > .top { left: var(--p); top: 0; }
+.bd-glow > .right { left: 100%; top: var(--p); rotate: 90deg; }
+.bd-glow > .bottom { left: var(--p); top: 100%; rotate: 180deg; }
+.bd-glow > .left { left: 0; top: var(--p); rotate: -90deg; }
+.bd-glow > .lit { animation: bd-spread 1.1s; }
+@keyframes bd-spread {
+  0%, 36% { opacity: 0; transform: scale(0.5); }
+  25%, 29% { opacity: 0.35; transform: scale(0.5); }
+  37% { opacity: 1; transform: scale(0.6, 0.35); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+  72% { transform: scale(1.18, 1.25); animation-timing-function: ease-in-out; }
+}
+
+/* ---------- room board: layers ---------- */
+.bd-view { position: relative; width: min(100%, 100dvh - 24px); aspect-ratio: 1; }
+.bd-under-cover { height: 100%; }
+.bd-view.covered > .bd-under-cover { filter: brightness(0.42) saturate(0.7); }
+.bd-cover { position: absolute; inset: 0; z-index: 12; display: grid; place-items: center; }
+
+.bd-pieces { --u: calc(100cqi / var(--n)); position: absolute; inset: 0; z-index: 5; container-type: inline-size; pointer-events: none; }
+.bd-piece, .bd-float { position: absolute; left: 0; top: 0; width: 0; height: 0; translate: calc(var(--u) * var(--x)) calc(var(--u) * var(--y)); }
+.bd-piece { --px: max(calc(var(--u) * var(--s) * 0.96), var(--min)); transition: translate 0.4s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.bd-piece.active { --px: max(calc(var(--u) * var(--s) * 1.12), var(--min)); z-index: 2; }
+.bd-piece > span { position: absolute; left: calc(var(--px) / -2); top: calc(var(--px) / -2); transform-origin: 50% 96%; }
+.bd-piece.walking { z-index: 4; }
+.bd-piece .ui-toy { left: 0; bottom: 0; width: 100%; height: 100%; box-shadow: 0 0 0 max(1px, calc(var(--px) * 0.024)) rgb(4 16 24 / 0.75); }
+.bd-piece.active > span { animation: bd-ready 0.62s cubic-bezier(0.35, 0, 0.4, 1) infinite alternate; }
+@keyframes bd-ready { from { transform: scale(1.05, 0.95); } 40% { transform: scale(0.98, 1.03); } to { transform: translateY(-11%) scale(0.98, 1.03); } }
+/* the squares under the feet of whoever walks */
+.bd-step { position: absolute; left: calc(var(--u) * var(--x)); top: calc(var(--u) * var(--y)); width: calc(var(--u) * var(--w)); height: calc(var(--u) * var(--h)); border-radius: 4px; opacity: 0; background: radial-gradient(closest-side, #fff6d8, color-mix(in srgb, var(--c) 60%, #ffd98a) 55%, color-mix(in srgb, var(--c) 55%, transparent)); animation: bd-step 0.62s linear; }
+.bd-step.last { animation: bd-step-last 1s linear; }
+@keyframes bd-step { 14% { opacity: 0.72; } }
+@keyframes bd-step-last { 10% { opacity: 0.95; } 24% { opacity: 0.35; } 38% { opacity: 0.7; } }
+/* what the ball does to the ground: a rim of its colour, or the lamp of whoever is on turn; on it the contact shadow */
+.bd-piece::before { content: ''; position: absolute; left: calc(var(--px) * -0.72); top: calc(var(--px) * -0.02); width: calc(var(--px) * 1.44); height: calc(var(--px) * 0.92); background: radial-gradient(closest-side, var(--c) 45%, color-mix(in srgb, var(--c) 45%, transparent) 70%, transparent); }
+.bd-piece.active::before { left: calc(var(--px) * -0.95); top: calc(var(--px) * -0.95); width: calc(var(--px) * 1.9); height: calc(var(--px) * 1.9); background: radial-gradient(closest-side, #fff3c8 45%, var(--lamp) 60%, rgb(255 176 32 / 0.35) 78%, transparent); animation: bd-breathe 1.4s ease-in-out infinite alternate; }
+@keyframes bd-breathe { to { opacity: 0.72; transform: scale(0.95); } }
+.bd-piece > i { position: absolute; left: calc(var(--px) * -0.5); top: calc(var(--px) * 0.2); width: calc(var(--px) * 1.16); height: calc(var(--px) * 0.5); background: radial-gradient(closest-side, rgb(1 7 11 / 0.95) 45%, transparent); }
+
+.bd-float { --rise: -52px; z-index: 3; }
+.bd-float > b {
+  position: absolute; left: 0; bottom: calc(var(--row) * 1.6em); padding: 2px 9px 3px; border-radius: 4px; white-space: nowrap;
+  background: linear-gradient(#0b1b22, #03090d); color: #6df0b4; font-size: clamp(14px, 2.4cqi, 22px); font-weight: 820; font-stretch: 80%; line-height: 1.25;
+  text-shadow: 0 0 9px rgb(63 210 155 / 0.75); box-shadow: inset 0 1px 0 rgb(160 215 230 / 0.35), 0 0 0 1px #01060a, 0 3px 8px rgb(0 5 9 / 0.7); animation: bd-rise 1.6s both;
+}
+.bd-float.minus > b { color: #ff9a80; text-shadow: 0 0 9px rgb(240 80 50 / 0.75); }
+/* On the top row money drops into the courtyard: upwards it would leave the screen. */
+.bd-float.drop { --rise: 52px; }
+.bd-float.drop > b { bottom: auto; top: calc(var(--row) * 1.6em); }
+@keyframes bd-rise {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(0.6); animation-timing-function: cubic-bezier(0.2, 1.4, 0.4, 1); }
+  18% { opacity: 1; transform: translate(-50%, calc(var(--rise) * 0.45)) scale(1); animation-timing-function: linear; }
+  78% { opacity: 1; transform: translate(-50%, calc(var(--rise) * 0.8)) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, var(--rise)) scale(0.96); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-piece.active::before, .bd-piece.active > span, .bd-step { animation: none; }
+  .bd-float > b { animation: none; transform: translate(-50%, 0); }
+}
+
+/* ---------- smaller boards ---------- */
+/* Laptops */
+@container ring (max-width: 760px) {
+  .k-airport { outline: 0; }
+  .bd-under { padding-inline: 0.3em; }
+}
+/* Phones: no room for names; tapping opens the deed. The picture sits at the outside of the square. At the inside runs a pavement
+   around the yard: people stand there (SMALL in geometry.ts), so nobody hides a flag, and in front of a sold square it is lit. */
+@container ring (max-width: 560px) {
+  .corner .bd-name { display: none; }
+  .bd-tile:not(.corner) { --lane: 0.6; --pic: 0.8; --seat: calc(var(--u) * (var(--d) - var(--lane) - var(--pic)) / 2); }
+  .bd-tile:not(.corner) > .bd-pic { width: calc(var(--u) * var(--pic)); }
+  .bd-tile.top > .bd-pic { margin: var(--seat) auto auto; }
+  .bd-tile.bottom > .bd-pic { margin: auto auto var(--seat); }
+  .bd-tile.left > .bd-pic { margin: auto auto auto var(--seat); }
+  .bd-tile.right > .bd-pic { margin: auto var(--seat) auto auto; }
+  .bd-tile:not(.corner) > .bd-text { position: absolute; z-index: 1; padding: 0; background: linear-gradient(135deg, #1d2d34, #101b20); box-shadow: 0 0 0 1px #050d11, inset 1px 1px 0 rgb(170 215 230 / 0.16); }
+  .bd-tile:not(.corner) > .bd-text > *, .bd-tile:not(.corner) > .bd-text::before { display: none; }
+  .bd-tile.top > .bd-text { inset: calc(100% - var(--u) * var(--lane)) 0 0; border-radius: 0 0 2px 2px; }
+  .bd-tile.bottom > .bd-text { inset: 0 0 calc(100% - var(--u) * var(--lane)); border-radius: 2px 2px 0 0; }
+  .bd-tile.left > .bd-text { inset: 0 0 0 calc(100% - var(--u) * var(--lane)); border-radius: 0 2px 2px 0; }
+  .bd-tile.right > .bd-text { inset: 0 calc(100% - var(--u) * var(--lane)) 0 0; border-radius: 2px 0 0 2px; }
+  .bd-tile.owned > .bd-text { background: linear-gradient(135deg, color-mix(in oklab, var(--o) 72%, #fff), var(--o) 45%, color-mix(in oklab, var(--o) 82%, #000)); box-shadow: 0 0 0 1px #050d11, inset 1px 1px 0 rgb(255 255 255 / 0.5); }
+  .bd-tile.shut > .bd-text { background: linear-gradient(135deg, #1d2d34, #101b20); box-shadow: 0 0 0 1px #050d11, inset 0 0 0 1.5px var(--o); }
+  .bd-tile:is(.selected, :focus-visible)::after { z-index: 4; }
+  .k-tax.top > .bd-pic::before { bottom: calc(var(--u) * (var(--lane) + 0.03)); }
+  .k-tax.bottom > .bd-pic::before { top: calc(var(--u) * (var(--lane) + 0.03)); }
+  .k-tax.left > .bd-pic::before { right: calc(var(--u) * (var(--lane) + 0.03)); }
+  .k-tax.right > .bd-pic::before { left: calc(var(--u) * (var(--lane) + 0.03)); }
+  .bd-stairs { --plate: 0%; font-size: 0; }
+  .corner .bd-under { font-size: 13px; }
+  .k-lift .bd-pic { left: 20%; }
+}

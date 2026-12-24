@@ -1,0 +1,418 @@
+/* The deal table: walnut, and over each half a lamp in the colour of whoever sits there. The cards are the squares of the board (board.css).
+   Prefix .dl-; the .gp- names are older and used by tests. What lies here is made by tools/art/deal.py and deal-print.py. */
+.ui-veil:has(> .gp-deal) { overflow: clip; }
+.ui-modal.gp-deal {
+  --cream: #fbf1dc; --cream-2: #dcc6a4; --blue: #1e3f94; --face: 86px;
+  isolation: isolate; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px 28px; padding: 18px 28px 22px; overflow: clip; color: var(--cream);
+  border-image: url(./skin/deal-table.webp) 44 fill / 22px stretch; border-radius: 9px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5), 0 30px 70px -12px rgb(0 0 0 / 0.9);
+}
+.ui-modal.gp-deal > .ui-close { top: 12px; right: 12px; width: 44px; height: 44px; color: var(--cream); }
+.ui-modal.gp-deal > .ui-close > svg { width: 24px; height: 24px; }
+.ui-modal.gp-deal > :not(h2, .gp-partners, .dl-note, .ui-close) { grid-column: 1 / -1; }
+.ui-modal.gp-deal > h2 { --px: 36px; align-self: center; margin: 0; padding: 0; line-height: 1.15; text-shadow: 0 2px 5px rgb(0 0 0 / 0.75); }
+.gp-deal > h2 svg { display: inline-block; width: 0.8em; height: 0.8em; margin: 0 4px; vertical-align: -0.08em; stroke-width: 3; }
+
+/* ---------- two halves, two lamps ---------- */
+.dl-table { --min: 56; --max: 122; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 56px; }
+.dl-table::before { /* the joint between the boards */
+  content: ''; position: absolute; left: 50%; top: 0; bottom: -4px; width: 2px; margin-left: -1px; background: rgb(0 0 0 / 0.62); box-shadow: 1px 0 0 rgb(255 214 160 / 0.13);
+}
+.dl-half { position: relative; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.dl-half::before {
+  content: ''; position: absolute; z-index: -1; inset: -110px -28px -190px; pointer-events: none; mix-blend-mode: color;
+  background: radial-gradient(72% 78% at 50% 40%, color-mix(in srgb, var(--o) 82%, transparent), color-mix(in srgb, var(--o) 48%, transparent) 55%, transparent 100%);
+}
+.dl-half::after {
+  content: ''; position: absolute; z-index: -1; inset: -110px -28px -190px; pointer-events: none; mix-blend-mode: color-dodge;
+  background: radial-gradient(60% 62% at 50% 36%, rgb(255 255 255 / 0.36), rgb(255 255 255 / 0.16) 50%, transparent 100%);
+}
+.dl-half > header { display: flex; align-items: center; gap: 16px; min-height: var(--face); }
+.dl-half > header > div:not(.gp-cash) { flex: 1; min-width: 0; text-shadow: 0 2px 4px rgb(0 0 0 / 0.8); }
+.dl-half h3 { --px: 36px; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; }
+.dl-half > header p { display: flex; gap: 7px; margin-top: 2px; color: var(--cream-2); font-size: 18px; font-weight: 640; font-stretch: 88%; line-height: 1.25; white-space: nowrap; }
+.dl-half > header p b { overflow: hidden; color: var(--cream); text-overflow: ellipsis; }
+.dl-half > header .debt { color: #ff9a80; }
+.dl-half > header > .ui-badge { filter: drop-shadow(4px 9px 7px rgb(0 0 0 / 0.55)); }
+
+/* ---------- the cards ---------- */
+.dl-cards {
+  display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--rows) 16px; --rows: calc(var(--u) * var(--coin) / 2 + 9px); /* room for the signs of the next row */
+  padding-top: calc(var(--u) * var(--coin) / 2);
+}
+.dl-set { display: flex; flex-wrap: wrap; gap: var(--rows) 4px; max-width: 100%; }
+.dl-card { position: relative; width: var(--u); height: calc(var(--u) * var(--d)); transition: translate 0.2s var(--ease); }
+.dl-card > .bd-tile { width: 100%; height: 100%; transition: box-shadow 0.2s, filter 0.15s; }
+.dl-card > .bd-tile:not([aria-pressed]) { cursor: default; filter: none; }
+.dl-card:has(> [aria-pressed='false']:hover) { translate: 0 -3px; }
+.dl-card.on { z-index: 2; translate: 0 -8px; }
+.dl-card.on > .bd-tile { box-shadow: 0 0 0 3px var(--lamp), 0 0 26px 3px rgb(255 176 32 / 0.6), 0 14px 18px -4px rgb(0 0 0 / 0.75); }
+.dl-card > .bd-tile:active { filter: brightness(0.86); }
+/* hangs on the closed shutter */
+.dl-card > em { position: absolute; z-index: 4; left: 50%; top: calc(var(--u) * 0.4); translate: -50% -50%; padding: 1px 6px 2px; border-radius: 3px; background: #c13418; color: #fff; font-size: max(12.5px, calc(var(--u) * 0.145)); font-style: normal; font-weight: 700; font-stretch: 76%; line-height: 1.2; box-shadow: 0 1px 3px rgb(0 0 0 / 0.7); pointer-events: none; }
+.dl-card > em.property { top: 0; }
+.tiny .dl-card > em { display: none; }
+.dl-tick, .dl-last { position: absolute; z-index: 5; display: grid; place-items: center; width: clamp(22px, calc(var(--u) * 0.3), 28px); aspect-ratio: 1; border-radius: 50%; pointer-events: none; }
+.dl-tick { top: -10px; right: -7px; background: linear-gradient(#ffd766, #ffab1a); color: #2a1700; box-shadow: 0 0 0 2px #2a1700, 0 3px 6px rgb(0 0 0 / 0.6); animation: dl-pop 0.24s var(--ease); }
+.dl-tick > svg { width: 64%; height: 64%; stroke-width: 3.6; }
+/* the last square somebody misses of a set */
+.dl-last { left: -6px; top: -8px; background: #fffaf0; color: #8a5200; box-shadow: 0 0 0 2px #2a1700, 0 2px 5px rgb(0 0 0 / 0.6); pointer-events: auto; }
+.dl-last > svg { width: 61%; height: 61%; fill: #ffc044; }
+@keyframes dl-pop { from { scale: 0.2; } 60% { scale: 1.18; } }
+.dl-none { align-self: center; padding: 26px 2px; color: var(--cream-2); font-size: 17px; text-shadow: 0 1px 2px rgb(0 0 0 / 0.8); }
+/* floors stand on these: only their signs, put away */
+.dl-held { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--cream-2); font-size: 14.5px; line-height: 1.25; text-shadow: 0 1px 2px rgb(0 0 0 / 0.9); }
+.dl-held > span { width: 26px; height: 26px; overflow: hidden; border-radius: 50%; box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.7); filter: brightness(0.62) saturate(0.75); }
+.dl-held > span .ui-img { width: 100%; height: 100%; }
+.dl-held > span:last-of-type { margin-right: 6px; }
+
+/* ---------- the money counter ---------- */
+.gp-cash { flex: none; display: grid; grid-template-columns: 44px 132px 44px; align-items: center; justify-content: space-between; gap: 2px 6px; padding: 8px 9px 4px; border-radius: 5px; box-shadow: 3px 10px 16px -4px rgb(0 0 0 / 0.8); }
+.dl-key { display: grid; place-items: center; height: 44px; padding: 0; border: 1px solid transparent; border-image: var(--m-key); background: none; color: var(--ink); transition: filter 0.12s; }
+.dl-key:hover:not(:disabled) { filter: brightness(1.14); }
+.dl-key:active:not(:disabled) { filter: brightness(0.82); transform: scale(0.97); }
+.dl-key:disabled { filter: brightness(0.6); cursor: default; }
+.dl-key svg { width: 18px; height: 18px; stroke-width: 3.2; }
+.gp-cash > label { position: relative; display: grid; place-items: center; height: 44px; cursor: text; }
+.gp-cash > label:focus-within { outline: 2px solid var(--lamp); outline-offset: 1px; border-radius: 6px; }
+.gp-cash > label input { position: absolute; inset: 0; width: 100%; border: 0; opacity: 0; cursor: text; font-size: 16px; }
+.gp-cash > .ui-range { grid-column: 1 / -1; width: 100%; }
+.gp-cash .ui-bulbs { max-width: calc(100% - 12px); height: auto; } /* long sums get smaller */
+
+/* ---------- who sits on the other side ---------- */
+.gp-partners { display: flex; justify-content: flex-end; gap: 2px; }
+.gp-partners button {
+  display: grid; justify-items: center; align-content: start; gap: 3px; flex: 0 1 112px; min-width: 0; padding: 4px 2px 3px; border: 0; border-radius: 8px; background: none;
+  color: var(--cream-2); font-size: 14px; font-weight: 640; font-stretch: 82%; line-height: 1.15; text-shadow: 0 1px 2px rgb(0 0 0 / 0.8); transition: color 0.15s;
+}
+.gp-partners button > span:not(.ui-badge) { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; max-width: 100%; overflow: hidden; overflow-wrap: anywhere; }
+.gp-partners .ui-badge { transition: filter 0.15s, transform 0.2s var(--ease); }
+.gp-partners .ui-toy { transition: box-shadow 0.15s; }
+.gp-partners button:hover { color: var(--cream); }
+.gp-partners button:hover .ui-badge { transform: translateY(-2px); }
+.gp-partners button[aria-pressed='true'] { color: var(--lamp); }
+.gp-partners button[aria-pressed='true'] .ui-toy { box-shadow: 0 0 0 3px #2a180d, 0 0 0 5px var(--lamp), 0 0 26px 5px rgb(255 176 32 / 0.65); }
+.gp-deal > .gp-partners { margin: -4px 44px -6px 0; }
+/* the seat is still free */
+.dl-seat { --o: #ffbe2e; --seat: 84px; align-items: center; justify-content: center; gap: 22px; min-height: 340px; }
+.dl-seat > h3 { text-shadow: 0 2px 5px rgb(0 0 0 / 0.75); }
+.dl-seat > .gp-partners { align-self: stretch; flex-wrap: wrap; justify-content: center; gap: 14px 8px; }
+.dl-seat > .gp-partners button > span:not(.ui-badge) { -webkit-line-clamp: 2; }
+.dl-seat > .gp-partners button { flex: 0 0 122px; gap: 5px; padding: 10px 4px; font-size: 16.5px; }
+.dl-seat > .gp-partners button:hover { background: rgb(255 190 46 / 0.14); }
+.dl-seat > .gp-partners button:hover .ui-badge { transform: translateY(-5px) scale(1.05); }
+.dl-seat small { font-size: 15px; font-weight: 640; opacity: 0.85; }
+
+/* ---------- the spirit level: the bubble goes to whoever is better off ---------- */
+.dl-balance { display: grid; justify-items: center; gap: 3px; min-width: 0; text-align: center; text-shadow: 0 1px 3px rgb(0 0 0 / 0.85); }
+.dl-level { --l: 13px; position: relative; width: calc(20.1 * var(--l)); height: calc(2.7 * var(--l)); margin: 0 74px; /* the sums */ }
+.dl-level::before { content: ''; position: absolute; left: calc(-0.504 * var(--l)); top: calc(-1.404 * var(--l)); width: calc(22.354 * var(--l)); height: calc(5.41 * var(--l)); background: url(./skin/deal-level.webp) 0 0 / 100% 100%; }
+.dl-level > i {
+  position: absolute; left: calc(9.05 * var(--l)); top: calc(0.86 * var(--l)); width: calc(2 * var(--l)); height: calc(0.88 * var(--l)); border-radius: 50%;
+  background: radial-gradient(ellipse at 34% 26%, #fff 0 9%, transparent 24%), radial-gradient(ellipse at 50% 58%, #f4ffb0 0, #dcf66e 52%, #7fa50f 86%, #4c6a05); box-shadow: 0 0 0 0.6px rgb(40 60 0 / 0.55);
+  transform: translateX(calc(var(--lean) * 3.55 * var(--l))); transition: transform 0.55s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.dl-level > b { position: absolute; top: 50%; translate: 0 -50%; font-size: 23px; font-weight: 760; font-stretch: 84%; line-height: 1; }
+.dl-level > b:first-child { right: calc(100% + 18px); }
+.dl-level > b:last-child { left: calc(100% + 18px); }
+.dl-verdict { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; min-height: 40px; font-size: 19px; font-weight: 700; line-height: 1.25; }
+.dl-verdict b.num { color: var(--lamp); }
+.dl-even { display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 5px 14px 6px; border: 1px solid transparent; border-image: var(--m-key); background: none; color: var(--ink); font-size: 15.5px; font-weight: 740; }
+.dl-even:hover { filter: brightness(1.12); }
+.dl-even:active { filter: brightness(0.85); }
+.dl-even svg { width: 18px; height: 18px; stroke-width: 2.4; }
+.dl-set-made { display: flex; align-items: center; justify-content: center; gap: 7px; max-width: 460px; font-size: 15.5px; line-height: 1.25; color: var(--lamp-soft); }
+.dl-set-made > svg { flex: none; width: 17px; height: 17px; fill: #ffc044; color: #7a4800; }
+
+/* ---------- the edge of the table: a note, the level, the button ---------- */
+.dl-foot { display: flex; align-items: center; gap: 12px 16px; }
+.dl-make > .dl-foot { position: relative; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 28px; min-height: 136px; }
+.dl-send { grid-column: 3; justify-self: end; display: grid; justify-items: end; gap: 6px; }
+.dl-send > .ui-btn { min-width: 236px; }
+.dl-send > p { max-width: 330px; color: #ffb39e; font-size: 14.5px; line-height: 1.25; text-align: right; text-shadow: 0 1px 2px rgb(0 0 0 / 0.9); text-wrap: balance; }
+.dl-send > p > b { display: none; } /* short, for phones lying on their side */
+.dl-send > p > svg { display: inline-block; width: 17px; height: 17px; margin-right: 5px; vertical-align: -3px; }
+/* the note: a strip from a squared exercise book, written with the blue pen */
+.gp-note { position: relative; min-width: 0; max-width: 440px; }
+.gp-note input, .dl-note {
+  border: 0; border-radius: 1px; color: var(--blue); font: 700 19px/1.2 var(--hand); box-shadow: 0 1px 1px rgb(0 0 0 / 0.4), 3px 7px 10px -3px rgb(0 0 0 / 0.6);
+  background: linear-gradient(110deg, transparent 60%, rgb(120 170 210 / 0.22)), linear-gradient(#a8c9d877 1px, transparent 1px) 0 10px / 11px 11px, linear-gradient(90deg, #a8c9d877 1px, transparent 1px) 5px 0 / 11px 11px, #fdfcf6;
+}
+.gp-note input { width: 100%; height: 52px; padding: 0 16px; }
+.gp-note input::placeholder { color: #55697a; font-weight: 400; opacity: 1; }
+.dl-note { margin: 0; padding: 7px 16px 8px; overflow-wrap: anywhere; }
+.gp-deal > .dl-note { align-self: center; justify-self: end; margin-right: 52px; transform: rotate(-0.8deg); }
+.gp-deal > .dl-note .ui-who { margin-right: 5px; color: var(--ink); }
+.gp-phrases { position: absolute; z-index: 6; left: 0; bottom: calc(100% + 10px); display: flex; flex-wrap: wrap; gap: 7px; width: min(620px, 100vw - 60px); max-height: calc(100dvh - 160px); padding: 14px; overflow-y: auto; border: 1px solid transparent; border-image: var(--m-night); border-radius: 5px; box-shadow: var(--shadow); visibility: hidden; opacity: 0; transform: translateY(6px); transition: opacity 0.14s, transform 0.14s, visibility 0.14s; }
+.gp-note:focus-within .gp-phrases { visibility: visible; opacity: 1; transform: none; }
+.gp-phrases button { padding: 7px 13px 8px; border: 0; border-radius: 1px; background: linear-gradient(#a8c9d866 1px, transparent 1px) 0 9px / 11px 11px, linear-gradient(90deg, #a8c9d866 1px, transparent 1px) 5px 0 / 11px 11px, #fdfcf6; color: var(--blue); font: 700 17px/1.25 var(--hand); text-align: left; }
+.gp-phrases button:hover { transform: translateY(-1px); filter: brightness(1.04); }
+
+.sent.ui-modal { animation: dl-go 0.4s cubic-bezier(0.5, 0, 0.8, 0.5) both; }
+@keyframes dl-go { to { opacity: 0; transform: translate(26%, -10%) rotate(3deg) scale(0.9); } }
+
+/* ---------- reading it ---------- */
+.dl-read > .dl-table { --max: 128; }
+.dl-read .dl-cards { align-items: flex-end; }
+.dl-cash { display: grid; align-content: center; justify-items: center; gap: 8px; height: calc(var(--u) * var(--d)); --note: calc(var(--u) * 1.55); }
+.dl-cash > b { font-size: calc(var(--u) * 0.32); font-weight: 780; font-stretch: 84%; line-height: 1; color: var(--lamp); text-shadow: 0 2px 4px rgb(0 0 0 / 0.8); }
+.dl-money { display: flex; align-items: center; height: calc(var(--note) * 0.52); }
+.dl-money i { flex: 0 1 calc(var(--note) * 0.24); min-width: 0; }
+.dl-money i:last-child, .dl-money i:not(.coin):has(+ .coin) { flex: none; width: calc(var(--note) * 0.98); }
+.dl-money i:not(.coin):has(+ .coin) { width: calc(var(--note) * 0.82); }
+.dl-money i:last-child.coin, .dl-money .coin img { width: calc(var(--note) * 0.33); }
+.dl-money img { width: var(--note); max-width: none; transform: rotate(-1.4deg); filter: drop-shadow(1px 3px 3px rgb(0 0 0 / 0.55)); }
+.dl-money i:nth-child(3n + 2) img { transform: rotate(1.8deg) translateY(3px); }
+.dl-money i:nth-child(3n) img { transform: rotate(-0.4deg) translateY(-3px); }
+.dl-read > .dl-foot { justify-content: center; min-height: 50px; }
+.dl-read > .dl-foot:empty { min-height: 0; }
+.dl-read .gp-btns { gap: 12px; }
+.dl-read .dl-foot .ui-btn { min-height: 52px; padding: 9px 30px 11px; font-size: 18px; }
+.dl-foot > p { color: var(--cream-2); font-size: 16px; }
+
+/* decided: a rubber stamp on a strip of paper */
+.dl-done { justify-self: center; display: flex; align-items: center; gap: 26px; padding: 14px 34px; background: var(--paper) url(../ui/skin/paper.webp) center / 100% 100%; box-shadow: 0 1px 1px rgb(0 0 0 / 0.4), 4px 12px 18px -5px rgb(0 0 0 / 0.75); transform: rotate(-0.7deg); }
+.dl-done > .pa-seal { flex: none; width: 74px; height: 74px; }
+.gp-status {
+  width: max-content; max-width: 400px; margin: 8px 0; padding: 10px 24px 14px; border: 5px solid; border-radius: 7px; outline: 1.5px solid; outline-offset: -11px;
+  color: var(--stamp); font: 400 31px/1.1 var(--marker); text-align: center; text-wrap: balance; transform: rotate(-3deg); mix-blend-mode: multiply; mask: url(../board/skin/paper-ink.webp) center / 380px;
+}
+.gp-status.agreed { color: var(--stamp-blue); }
+.gp-status.answered { color: #1d5f6e; }
+.gp-status.lapsed, .gp-status.closed { color: #4c575d; }
+.gp-status[data-fresh] { animation: dl-thump 0.34s cubic-bezier(0.6, 0, 0.9, 0.6) both; }
+@keyframes dl-thump { 0% { opacity: 0; transform: translateY(-34px) rotate(-1deg) scale(2.6); } 70% { opacity: 1; transform: rotate(-4deg) scale(0.96); } }
+
+/* ---------- a trap? The warning plate ---------- */
+.dl-doubts { justify-self: center; display: flex; align-items: center; gap: 22px; max-width: 100%; padding: 13px 24px 14px; border: 1px solid transparent; border-image: var(--m-red); color: #fff3ea; box-shadow: 0 0 34px -4px rgb(255 70 30 / 0.55); }
+.dl-doubts > strong { --px: 24px; flex: none; text-shadow: 0 2px 3px rgb(60 0 0 / 0.7); }
+.dl-doubts > ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: 16.5px; font-weight: 640; line-height: 1.3; text-shadow: 0 1px 2px rgb(60 0 0 / 0.7); }
+
+/* about to say yes to it */
+.ui-modal.dl-sure { gap: 18px; padding: 24px 34px 28px; }
+.dl-scales { display: grid; gap: 10px; }
+.dl-scales > div { display: flex; align-items: center; gap: 18px; }
+.dl-scales p { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 5px 12px; font-size: 20px; font-weight: 700; text-shadow: 0 2px 4px rgb(0 0 0 / 0.8); }
+.dl-scales b { font-size: 28px; font-weight: 780; font-stretch: 86%; }
+.dl-scales p > i { grid-column: 1 / -1; height: 18px; border-radius: 4px; background: linear-gradient(90deg, var(--lamp), #ff9f1a) 0 0 / calc(var(--part) * 100%) 100% no-repeat, rgb(0 0 0 / 0.5); box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.7), 0 1px 0 rgb(255 220 170 / 0.16); animation: dl-fill 0.7s 0.1s var(--ease) both; }
+@keyframes dl-fill { from { background-size: 0 100%, auto; } }
+.dl-sure > .dl-foot { flex-wrap: wrap; justify-content: center; }
+.dl-sure > .dl-foot > .big { min-width: 200px; }
+.dl-anyway { position: relative; overflow: hidden; }
+.dl-anyway.wait::after { content: ''; position: absolute; left: 8%; bottom: 7px; width: 84%; height: 3px; border-radius: 2px; background: var(--lamp); transform-origin: 0 50%; animation: dl-wait 2.2s linear both; }
+@keyframes dl-wait { from { transform: scaleX(0); } }
+
+/* ---------- a huge hand in a low window: each half scrolls ---------- */
+@media (min-width: 761px), (min-width: 560px) and (max-height: 500px) {
+  .over .dl-cards, .over .dl-seat > .gp-partners { max-height: var(--room); margin: 0 -12px; padding-inline: 12px; overflow-y: auto; scrollbar-color: rgb(251 241 220 / 0.4) transparent; }
+  .over .dl-cards { padding-block: calc(var(--u) * var(--coin) / 2 + 10px) 10px; }
+}
+@media (min-width: 1181px) and (max-width: 1290px) {
+  .dl-half h3 { --px: 24px; }
+}
+
+/* ---------- a low, wide window ---------- */
+@media (max-height: 760px) and (min-width: 1081px) {
+  .ui-modal.gp-deal { --face: 62px; gap: 10px 24px; padding: 12px 24px 14px; }
+  .ui-modal.gp-deal > h2, .dl-half h3 { --px: 24px; }
+  .dl-half { gap: 8px; }
+  .dl-half > header p { margin-top: 0; font-size: 16.5px; }
+  .gp-cash { padding: 5px 8px 1px; }
+  .gp-cash :is(.dl-key, label) { height: 36px; }
+  .gp-cash > .ui-range { height: 22px; }
+  .dl-seat { --seat: 66px; gap: 10px; min-height: auto; }
+  .dl-held > span { width: 22px; height: 22px; }
+  .dl-level { --l: 10.5px; }
+  .dl-make > .dl-foot { min-height: 104px; }
+  .dl-verdict { min-height: 36px; font-size: 17.5px; }
+  .dl-set-made { font-size: 14.5px; }
+  .dl-done { padding-block: 6px; }
+  .dl-doubts { padding: 8px 22px 10px; }
+  .dl-doubts > ul { font-size: 15.5px; }
+}
+
+/* ---------- narrower: tablets, phones lying on their side ---------- */
+@media (max-width: 1180px) {
+  .ui-veil:has(> .gp-deal) { padding: 8px; }
+  .ui-modal.gp-deal { --face: 56px; max-height: calc(100dvh - 16px); gap: 10px 16px; padding: 12px 16px 14px; }
+  .ui-modal.gp-deal > .ui-close { top: 2px; right: 2px; }
+  .ui-modal.gp-deal > h2, .dl-half h3 { --px: 24px; }
+  .ui-modal.gp-deal > h2 { min-height: 32px; }
+  .dl-table { gap: 0 32px; }
+  .dl-half::before, .dl-half::after { inset-inline: -16px; }
+  .dl-half { gap: 8px; }
+  .dl-half > header { gap: 9px; }
+  .dl-half > header p { margin-top: 0; font-size: 15.5px; }
+  .dl-table { --max: 92; }
+  .dl-read > .dl-table { --max: 100; }
+  .gp-cash { grid-template-columns: 38px 98px 38px; gap: 0 4px; padding: 5px 6px 2px; }
+  .gp-cash > .ui-range { height: 30px; }
+  .gp-partners button { flex-basis: 84px; font-size: 13.5px; }
+  .dl-seat { --seat: 60px; gap: 10px; min-height: auto; }
+  .dl-seat > .gp-partners { gap: 6px 2px; }
+  .dl-seat > .gp-partners button { flex-basis: 96px; padding: 6px 2px; font-size: 15px; }
+  .dl-seat.many { --seat: 44px; }
+  .dl-seat.many > .gp-partners button { flex-basis: 74px; padding: 3px 1px; gap: 2px; font-size: 13.5px; }
+  .dl-seat.many small { display: none; }
+  .dl-level { --l: 10px; margin: 0 68px; }
+  .dl-level > b { font-size: 20px; }
+  .dl-make > .dl-foot { grid-template-columns: minmax(104px, 1fr) minmax(0, auto) auto; gap: 14px; min-height: 106px; }
+  .dl-send > .ui-btn { min-width: 150px; }
+  .dl-send > p { max-width: 210px; font-size: 13.5px; }
+  .dl-verdict { min-height: 34px; font-size: 17px; }
+  .dl-set-made { max-width: 340px; font-size: 14px; }
+  .dl-even { min-height: 40px; }
+  .gp-note input { height: 48px; padding: 0 12px; }
+  /* a short word until it is written on: then the strip takes the whole width */
+  .gp-note:has(:placeholder-shown:not(:focus))::before { content: attr(data-label); position: absolute; left: 13px; top: 50%; color: #55697a; font: 400 18px/22px var(--hand); pointer-events: none; transform: translateY(-50%); }
+  .gp-note input:not(:focus)::placeholder { color: transparent; }
+  .gp-phrases button { min-height: 44px; }
+  .dl-foot:has(.gp-note input:focus) > .gp-note { grid-column: 1 / -1; max-width: none; }
+  .ui-modal.dl-sure { padding: 16px 18px 18px; gap: 12px; }
+}
+
+/* ---------- upright tablets: the money counter gets a row of its own ---------- */
+@media (min-width: 761px) and (max-width: 900px) and (min-height: 501px) {
+  .dl-make .dl-half > header { flex-wrap: wrap; }
+  .gp-cash { flex: 1 0 100%; grid-template-columns: 48px 1fr 48px; }
+}
+
+/* ---------- upright phones: one half above the other, each a row of cards ---------- */
+@media (max-width: 559px), (max-width: 760px) and (min-height: 501px) {
+  .ui-modal.gp-deal { --face: 48px; gap: 8px; padding: 10px 12px 12px; overflow: hidden auto; border-image-source: url(./skin/deal-tall.webp); border-image-slice: 40 fill; border-image-width: 18px; }
+  .ui-modal.gp-deal > * { grid-column: 1 / -1 !important; }
+  .ui-modal.gp-deal > h2 { padding-right: 34px; }
+  .gp-deal:has(> .gp-partners) > h2 { position: absolute; opacity: 0; }
+  .gp-deal > .gp-partners { justify-content: safe center; margin: 0 34px -2px 0; overflow-x: auto; scrollbar-width: none; }
+  .gp-deal > .gp-partners button { flex: none; width: 70px; }
+  .gp-deal > .dl-note { justify-self: start; margin: 0; font-size: 17px; }
+  .dl-table { --min: 62; --max: 78; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .dl-read > .dl-table { --max: 88; }
+  .dl-table.over { max-height: var(--room); margin: 0 -12px; padding: 0 12px; overflow: hidden auto; scrollbar-width: none; } /* the rest stays in view */
+  .dl-table::before { left: 0; right: 0; top: 50%; bottom: auto; width: auto; height: 2px; margin: 0 -12px; box-shadow: 0 1px 0 rgb(255 214 160 / 0.13); }
+  .dl-table.over::before { display: none; }
+  .dl-half { gap: 0; }
+  .dl-half h3.px { font: inherit; font-size: 20px; font-weight: 800; font-stretch: 80%; line-height: 1.2; } /* no room for the large letters */
+  .dl-half > header p { flex-wrap: wrap; gap: 0 6px; font-size: 14px; font-stretch: 78%; }
+  .dl-half::before, .dl-half::after { inset: -8px -12px -6px; }
+  .dl-half.give::before, .dl-half.give::after { top: -60px; }
+  .gp-cash { grid-template-columns: 38px 88px 38px; }
+  .dl-verdict { gap: 4px 10px; font-size: 16px; }
+  .dl-even { padding-inline: 10px; font-size: 14.5px; }
+  .dl-even > svg { display: none; }
+  .dl-cards {
+    flex-wrap: nowrap; gap: 10px; margin: 0 -12px; padding: calc(var(--u) * var(--coin) / 2 + 12px) 12px 10px;
+    overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; mask: linear-gradient(90deg, transparent, #000 12px calc(100% - 26px), transparent);
+  }
+  .dl-set { flex: none; flex-wrap: nowrap; }
+  .dl-tick { right: -4px; }
+  .dl-last { left: -3px; }
+  .dl-cash { flex: none; }
+  .dl-held { flex-wrap: nowrap; padding-bottom: 4px; font-size: 13.5px; }
+  .dl-held > span { flex: none; width: 20px; height: 20px; }
+  .dl-none { padding: 14px 2px; }
+  .dl-make > .dl-foot { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: 8px 10px; min-height: 0; }
+  .dl-make > .dl-foot > .dl-balance { grid-area: 1 / 1 / 2 / 3; min-height: 86px; }
+  .dl-make > .dl-foot > .dl-send { display: contents; }
+  .dl-send > .ui-btn { grid-area: 2 / 2; min-width: 0; min-height: 50px; padding: 6px 12px 8px; }
+  .dl-send > p { grid-column: 1 / -1; max-width: none; text-align: center; }
+  .dl-make > .dl-foot > .gp-note { grid-area: 2 / 1; align-self: start; }
+  .dl-foot:has(.gp-note input:focus) > .gp-note { grid-column: 1 / -1; }
+  .dl-foot:has(.gp-note input:focus) .ui-btn { grid-area: 3 / 1 / 4 / 3; }
+  .gp-phrases { max-height: 46dvh; }
+  .dl-read .gp-btns { flex: 1; justify-content: center; gap: 8px; }
+  .dl-read .dl-foot .ui-btn { flex: 1 1 auto; padding-inline: 14px; }
+  .dl-read .gp-btns > .gp-none { flex-basis: 100%; text-align: center; }
+  .dl-done { gap: 10px; max-width: 100%; padding: 8px 12px; }
+  .dl-done > .pa-seal { width: 48px; height: 48px; }
+  .gp-status { width: auto; min-width: 0; font-size: 21px; padding: 8px 14px 11px; }
+  .dl-doubts { flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 14px 12px; }
+  .dl-doubts > ul { font-size: 15.5px; }
+  .dl-sure > .dl-foot > .big { flex-basis: 100%; }
+  .dl-sure > .dl-foot > .ui-btn { flex: 1 1 auto; min-height: 48px; }
+}
+@media (max-width: 559px) and (max-height: 800px) {
+  .dl-read:has(> .dl-doubts) > .dl-balance { display: none; }
+  .dl-table { --min: 58; }
+}
+@media (max-width: 559px) and (max-height: 720px) {
+  .gp-cash > .ui-range, .dl-make .dl-level, .dl-make .dl-held { display: none; }
+  .gp-deal:not(.dl-sure):has(> .dl-note) > h2 { position: absolute; opacity: 0; }
+  .gp-deal > .dl-note { margin-right: 34px; }
+  .dl-read .dl-level { display: none; }
+  .dl-make > .dl-foot > .dl-balance { min-height: 58px; }
+  /* who gives stands beside what they give */
+  .dl-read .dl-half { flex-direction: row; align-items: center; }
+  .dl-read .dl-half > header { flex: 0 0 94px; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 0; }
+  .dl-read .dl-half > header > div { flex: none; max-width: 100%; }
+  .dl-read .dl-cards { flex: 1; min-width: 0; margin-left: 0; }
+}
+@media (max-width: 380px) {
+  .ui-modal.gp-deal { --face: 42px; }
+  .ui-modal.dl-read > h2 > .px { font: inherit; font-size: 21px; font-weight: 800; font-stretch: 76%; }
+  .dl-half > header { gap: 7px; }
+  .dl-half h3.px { font-size: 18px; font-stretch: 74%; }
+  .gp-cash { grid-template-columns: 36px 78px 36px; }
+  .dl-make > .dl-foot > .dl-balance { min-height: 40px; }
+  .dl-level { --l: 8.4px; margin: 0 60px; }
+  .dl-verdict { gap: 4px 8px; font-size: 15px; font-stretch: 86%; }
+  .dl-even { padding-inline: 8px; font-size: 14px; font-stretch: 84%; }
+  .dl-level > b { font-size: 18px; }
+  .dl-level > b:first-child { right: calc(100% + 12px); }
+  .dl-level > b:last-child { left: calc(100% + 12px); }
+}
+@media (max-width: 350px) {
+  .ui-modal.gp-deal { --face: 34px; }
+  .gp-cash { grid-template-columns: 34px 66px 34px; padding-inline: 5px; }
+  .dl-level { --l: 6.8px; }
+  .dl-seat > .gp-partners button { flex-basis: 88px; }
+}
+
+/* ---------- phones lying on their side: every row counts ---------- */
+@media (min-width: 560px) and (max-width: 1180px) and (max-height: 500px) {
+  .ui-modal.gp-deal { --face: 40px; gap: 6px 14px; padding: 8px 14px 10px; }
+  .dl-table { --min: 50; }
+  .dl-half h3.px { font: inherit; font-size: 20px; font-weight: 800; font-stretch: 80%; line-height: 1.2; }
+  .dl-make > h2 { position: absolute; opacity: 0; }
+  .dl-make:not(:has(> .gp-partners, > .dl-note)) .dl-half.want > header { padding-right: 32px; } /* there is the cross */
+  .gp-deal > .gp-partners { grid-column: 1 / -1; margin: -4px 40px -4px 0; }
+  .gp-deal > .gp-partners button > span:not(.ui-badge) { display: none; }
+  .gp-deal > .gp-partners .ui-badge { --s: 34px !important; }
+  .gp-deal > .gp-partners button { flex-basis: 52px; }
+  .gp-deal:has(> .dl-note) > h2 { position: absolute; opacity: 0; } /* the note says who it is */
+  .ui-modal.gp-deal > .dl-note { grid-column: 1 / -1; justify-self: start; margin: 0 44px 0 0; }
+  .dl-seat { --seat: 44px; }
+  .dl-seat > .gp-partners button { flex-basis: 74px; padding: 3px 1px; gap: 2px; font-size: 13.5px; }
+  .dl-seat small { font-size: 13px; }
+  .gp-cash > .ui-range, .gp-deal .dl-level { display: none; }
+  .gp-cash { padding-block: 3px; }
+  .gp-cash :is(.dl-key, label) { height: 38px; }
+  .dl-make > .dl-foot { min-height: 56px; }
+  .dl-send { position: relative; }
+  .dl-send:has(> p) > .ui-btn { min-height: 42px; margin-bottom: 18px; padding-block: 4px 6px; }
+  .dl-send > p { position: absolute; right: 0; bottom: -2px; font-size: 13px; white-space: nowrap; }
+  .dl-send > p > span { display: none; }
+  .dl-send > p > b { display: inline; }
+  .dl-make .dl-half.want > header p > .num { display: none; } /* the name needs the room */
+  .gp-phrases { max-height: 150px; }
+  .dl-doubts { padding: 6px 18px 8px; }
+  .dl-doubts > strong { display: none; }
+  .dl-doubts > ul { gap: 0; font-size: 14.5px; }
+  /* what is to be said and the buttons share one row */
+  .ui-modal.dl-read { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .ui-modal.dl-read > :is(.dl-balance, .dl-doubts) { grid-column: 1 / 3; align-self: center; }
+  .ui-modal.dl-read > .dl-foot:not(:empty) { grid-column: 3; }
+  .dl-read:has(> .dl-doubts) > .dl-balance { display: none; }
+  .dl-read .gp-btns { flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 400px; }
+  .dl-read .gp-btns > .gp-none { flex-basis: 100%; text-align: right; }
+  .dl-read .dl-foot .ui-btn { min-height: 44px; padding: 5px 18px 7px; font-size: 16px; }
+}
+@media (min-width: 560px) and (max-width: 800px) and (max-height: 500px) {
+  .ui-modal.gp-deal { --face: 32px; }
+  .dl-table { gap: 0 24px; }
+  .dl-half::before, .dl-half::after { inset-inline: -12px; }
+  .dl-half > header { gap: 6px; }
+  .dl-half h3.px { font-size: 18px; font-stretch: 74%; }
+  .dl-half > header p { font-size: 13.5px; font-stretch: 76%; }
+  .gp-cash { grid-template-columns: 32px 64px 32px; padding-inline: 4px; }
+}

@@ -1,0 +1,55 @@
+/* ---------- logo ---------- */
+.lb-facade { width: 100%; height: 100%; }
+.lb-wall { fill: #255363; }
+.lb-dark { fill: var(--glass); }
+.lb-seam { stroke: #1d4554; stroke-width: 0.9; fill: none; }
+.lb-shape { fill: #122a33; }
+.lb-facade .lb-lit { animation: lb-on 0.18s steps(2) var(--d) backwards; }
+.lb-facade .lb-flicker { animation: lb-on 0.18s steps(2) var(--d) backwards, lb-flicker var(--f) step-end 3s infinite; }
+@keyframes lb-on { from { fill: #0d2733; } }
+@keyframes lb-flicker { 0%, 100% { opacity: 1; } 90% { opacity: 0.05; } 91% { opacity: 1; } 92% { opacity: 0.05; } 97% { opacity: 1; } }
+
+.lb-lang { width: auto; min-width: 36px; padding: 0 8px; font-weight: 700; font-size: 13px; }
+
+/* ---------- top bar: the lit sign of the house in small, and one strip with the tools ---------- */
+.lb-brand { --tools: 190px; position: relative; z-index: 1; container-type: inline-size; display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; width: 100%; min-height: 48px; }
+/* night falls a little earlier behind the sign */
+.lb-brand:not(.ask)::before { content: ''; position: absolute; z-index: -1; inset: -12px 0 -9px -12px; background: linear-gradient(95deg, rgb(4 17 24 / 0.9), rgb(4 17 24 / 0.7) 48%, transparent 82%); -webkit-mask: linear-gradient(#000 62%, transparent); mask: linear-gradient(#000 62%, transparent); pointer-events: none; }
+.lb-home { display: block; flex: none; margin: 0 0 1px 9px; padding: 0; border: 0; background: none; border-radius: var(--r-s); }
+/* as large as the tools leave room for */
+.lb-logo { --bulb: clamp(1.5px, (100cqi - var(--tools) - 18px) / var(--cols), 4px); width: calc(var(--bulb) * var(--cols)); height: calc(var(--bulb) * var(--rows)); overflow: visible; }
+.lb-lamps { fill: #ffeba6; filter: drop-shadow(0 0 1px #ff9d14) drop-shadow(0 0 5px rgb(255 158 20 / 0.95)); transition: filter 0.2s; }
+.lb-home:hover .lb-lamps { filter: drop-shadow(0 0 1px #ff9d14) drop-shadow(0 0 10px rgb(255 168 30)); }
+/* the legs stand on the plate below */
+.lb-rack, .lb-legs { stroke: #071a22; stroke-width: 2.5; fill: none; }
+.lb-tools { flex: none; display: flex; align-items: center; margin-bottom: 4px; padding: 2px 5px; border-radius: 5px; box-shadow: var(--lift); }
+.lb-tools .ui-icon-btn { width: 32px; height: 34px; }
+.lb-tools .lb-lang { width: auto; min-width: 32px; padding: 0 5px; }
+.lb-tools .sc-more.ui-icon-btn { width: 20px; }
+.lb-brand.ask { z-index: 3; }
+.lb-brand.ask > div { position: absolute; inset: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; padding: 12px 14px 14px; border-radius: 5px; box-shadow: var(--shadow); }
+.lb-brand.ask p { grid-column: 1 / -1; font-weight: 600; font-size: 15px; line-height: 1.25; }
+@container (min-width: 380px) {
+  .lb-brand.ask > div { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; padding: 8px 10px 9px 16px; }
+  .lb-brand.ask p { grid-column: auto; }
+}
+.lb-unwide.ui-icon-btn { position: fixed; z-index: 40; top: 12px; left: 12px; width: 44px; height: 44px; border: 1px solid transparent; border-image: var(--m-night); box-shadow: var(--shadow); color: var(--light); }
+.lb-unwide.ui-icon-btn:hover { background: none; color: var(--lamp); }
+@media (min-width: 1081px) and (max-width: 1500px) {
+  .lb-brand { --tools: 146px; min-height: 42px; }
+  .lb-tools { padding: 1px 2px; }
+  .lb-tools .ui-icon-btn { width: 26px; height: 34px; }
+  .lb-tools .ui-icon-btn svg { width: 17px; height: 17px; }
+  .lb-tools .lb-lang { min-width: 26px; padding: 0 4px; font-stretch: 78%; }
+  .lb-tools .sc-more.ui-icon-btn { width: 18px; margin-left: -6px; }
+  .lb-tools .sc-more.ui-icon-btn svg { width: 13px; }
+}
+@media (max-width: 1080px) {
+  .lb-brand { --tools: 206px; min-height: 48px; align-items: center; }
+  .lb-tools .lb-wide-btn, .lb-legs { display: none; }
+  .lb-tools { margin: 0; padding: 0 3px; }
+  .lb-tools .ui-icon-btn { width: 44px; height: 44px; }
+  .lb-tools .lb-lang { min-width: 40px; }
+  .lb-tools .sc-more.ui-icon-btn { width: 30px; margin-left: -8px; }
+  .lb-brand.ask .ui-btn { min-height: 44px; }
+}
