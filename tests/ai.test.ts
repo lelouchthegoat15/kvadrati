@@ -59,13 +59,55 @@ test('messages of one’s own', () => {
   const say = (extra: object) => ({ from: { en: 'Bank', ka: 'ბანკი' }, text: { en: 'Hello', ka: 'გამარჯობა' }, ...extra });
   const wanted = [{ money: 100 }, { money: '-50' }, { moneyFromEach: 20 }, { steps: -3 }, { goTo: 'dayOff' }, { goTo: 'lift' }, { liftPass: true }, { repairs: 25 }, {}].map(say);
   const { decks } = read(json({ messages: wanted })).recipe;
-  expect(decks.phone.cards.map((c) => c.effect)).toEqual([{ kind: 'cash', amount: 100 }, { kind: 'cash', amount: -50 }, { kind: 'goto', target: 'holiday' }, { kind: 'stuck' }, { kind: 'nothing' }]);
-  expect(decks.chat.cards.map((c) => c.effect)).toEqual([{ kind: 'cashEach', amount: 20 }, { kind: 'steps', steps: -3 }, { kind: 'freeCard' }, { kind: 'repairs', perFloor: 25, perTower: 100 }]);
+  expect(decks.phone.cards.map((c) => c.effect)).toEqual([{ kind: 'cash', amount: 100 }, { kind: 'steps', steps: -3 }, { kind: 'stuck' }, { kind: 'repairs', perFloor: 25, perTower: 100 }, { kind: 'cash', amount: -50 }]);
+  expect(decks.chat.cards.map((c) => c.effect)).toEqual([{ kind: 'cashEach', amount: 20 }, { kind: 'goto', target: 'holiday' }, { kind: 'freeCard' }, { kind: 'nothing' }]);
   const few = read(json({ messages: wanted.slice(0, 5) }));
   expect(few.recipe.decks).toEqual(base().recipe.decks);
   expect(few.notes[0]).toContain('at least 8');
-  const inTurns = read(json({ messages: Array.from({ length: 8 }, (_, i) => say({ money: i % 2 ? '−50' : 50 })) })).recipe.decks; // with a real minus sign
-  for (const { cards } of Object.values(inTurns)) expect(cards.map((c) => (c.effect as { amount: number }).amount)).toEqual([50, -50, 50, -50]);
+  for (const turn of [1, 2, 4]) { // good and bad news one by one, two by two, or first all the good
+    const mixed = read(json({ messages: Array.from({ length: 8 }, (_, i) => say({ money: Math.floor(i / turn) % 2 ? '−50' : 50 })) })).recipe.decks; // with a real minus sign
+    for (const { cards } of Object.values(mixed)) expect(cards.map((c) => (c.effect as { amount: number }).amount)).toEqual([50, 50, -50, -50]);
+  }
+});
+
+test('messages a board already has are not lost, and not there twice either', () => {
+  const some = (n: number, word: string) => Array.from({ length: n }, (_, i) => ({ from: { en: 'Bank' }, text: { en: `${word} ${i}` }, money: 10 + i }));
+  const texts = (b: Build) => Object.values(b.recipe.decks).flatMap((deck) => deck.cards.map((c) => c.text.en)).sort();
+  const first = read(json({ messages: some(20, 'Trip') }));
+  expect(aiPrompt(first, '', 'en')).toContain('This board has 20 of its own');
+  const more = read(json({ messages: some(5, 'More') }), first);
+  expect(texts(more)).toEqual([...some(20, 'Trip'), ...some(5, 'More')].map((m) => m.text.en).sort());
+  expect(more.notes[0]).toContain('were added to those you had');
+  const again = read(json({ messages: [...some(20, 'Trip'), ...some(2, 'More')] }), first); // the same chat goes on
+  expect(texts(again)).toEqual([...some(20, 'Trip'), ...some(2, 'More')].map((m) => m.text.en).sort());
+});
+
+test('a bare code means the cities of the game, whatever this country has on the board now', () => {
+  const clubs = read(json({ countries: [{ flag: 'es', en: 'Real Madrid', cities: ['Valdebebas', 'Bernabéu'] }, { flag: 'es', en: 'Barcelona', cities: ['La Masia', 'Camp Nou'] }] }));
+  const { recipe } = read(json({ countries: ['es', 'jp'] }), clubs);
+  const own = base().recipe.groups.concat(read(json({ countries: ['es', 'jp'] })).recipe.groups);
+  expect(recipe.groups.map((g) => [g.id, g.name.en, g.cities])).toEqual(['es', 'jp'].map((id) => own.find((g) => g.id === id)!).map((g) => [g.id, g.name.en, g.cities]));
+});
+
+test('sets and cities of two boards never share an id', () => {
+  const ids = (id: string) => {
+    const got = readAnswer(json({ countries: [{ flag: 'us', en: 'California', cities: ['Fresno', 'Malibu'] }, { flag: 'us', en: 'Texas', cities: ['Waco', 'Austin'] }] }), base(), id);
+    return 'problem' in got ? [] : got.build.recipe.groups.flatMap((g) => [g.id, ...g.cities.map((c) => c.id)]);
+  };
+  expect(new Set([...ids('one'), ...ids('two'), 'us']).size).toBe(13);
+});
+
+test('cities of the same name keep their own notes and rents', () => {
+  const rents = [1, 2, 3, 4, 5, 6];
+  const from = read(json({ countries: ['cz', 'ee'].map((flag) => ({ flag, cities: [{ en: 'Old Town', price: 100 }, { en: `Port ${flag}` }] })) }));
+  from.recipe.groups = from.recipe.groups.map((g, i) => ({ ...g, cities: g.cities.map((c, n) => (n ? c : { ...c, ...(i ? { rents } : { note: { en: 'Prague' } }) })) }));
+  const { recipe } = read(jsonIn(aiPrompt(from, '', 'en')), from);
+  expect(recipe.groups.map((g) => [g.cities[0].note?.en, g.cities[0].rents])).toEqual([['Prague', undefined], [undefined, rents]]);
+});
+
+test('the flags of England, Scotland and Wales as emoji', () => {
+  const { recipe } = read(json({ countries: ['🏴󠁧󠁢󠁥󠁮󠁧󠁿', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', '🏴󠁧󠁢󠁷󠁬󠁳󠁿'].map((flag, i) => ({ flag, en: `Club ${i}`, cities: ['Ground', 'Stadium'] })) }));
+  expect(recipe.groups.map((g) => g.image)).toEqual(['gb-eng', 'gb-sct', 'gb-wls'].map((code) => ({ type: 'flag', code })));
 });
 
 test('a country the game has no cities for gets its name, and is not left out without a word', () => {
@@ -124,6 +166,13 @@ test('the whole chat can be copied, with our own text in it', () => {
   expect(names(read(chat))).toEqual(['Iceland', 'Cuba', 'Japan']);
 });
 
+test('of several boards in one chat the last one counts, also if an earlier one says more', () => {
+  const { recipe, settings } = read(`${json({ name: 'First', countries: ['is', 'cu'], settings: { row: 9 }, messages: [] })}\nJapan and Italy, please.\n${json({ name: 'Second', countries: ['jp', 'it'], settings: { row: 10 } })}`);
+  expect([recipe.name.en, ...names({ recipe, settings }), settings.row]).toEqual(['Second', 'Japan', 'Italy', 10]);
+  const part = read(`${json({ name: 'First', countries: ['is', 'cu'], settings: { row: 9 } })}\nHere are the new countries:\n${json({ countries: ['fr', 'de'] })}`);
+  expect([part.recipe.name.en, ...names(part), part.settings.row]).toEqual(['First', 'France', 'Germany', 9]);
+});
+
 test('quotes inside of a text that nobody escaped', () => {
   const found = looseJson('{"messages": [{"text": "He said "no", and left "quickly".", "money": 5}]}', (x) => !!x.messages)!;
   expect(found.value.messages).toMatchObject([{ money: 5 }]);
@@ -143,6 +192,9 @@ test('says what is wrong instead of making a wrong board', () => {
   expect(problem('Which countries would you like?')).toContain('no board in this text');
   expect(problem('{"answer": 42}')).toContain('does not look like a board');
   expect(problem('{"countries": ["ge"]}')).toContain('at least 2 countries');
+  expect(problem('{"name": "X", "countries": {"is": {}, "cu": {}}}')).toContain('cannot be played');
+  expect(problem('{"settings": {"row": 9}, "countries": "Iceland, Cuba"}')).toContain('cannot be played');
+  expect(problem(json({ recipe: { ...MAPS[2], levels: ['one', 'two'] } }))).toContain('cannot be played');
   expect(problem(aiPrompt(base(), 'islands', 'en'))).toContain('This is the text for the AI');
   for (const junk of ['', '{', '[', '{"countries":', '{"countries":[', '{"countries":{}}', '{"settings":[]}', '{'.repeat(5000), '{"a":'.repeat(500), '/*{', '{/*', '{"countries":["jp"/*']) problem(junk);
 });

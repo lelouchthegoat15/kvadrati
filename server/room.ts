@@ -32,17 +32,30 @@ export interface Conn {
 const AWAY_AFTER = FAST ? 300 : 20_000;
 const HOST_AFTER = FAST ? 600 : 30_000;
 const EMPTY_AFTER = 15 * 60_000; // nobody is there: phones fall asleep, or somebody is looking for a friend or an AI in another app
-const MAX_UNREAD = 16 * 1024 * 1024;
+const MAX_UNREAD = 16 * 1024 * 1024; // that one connection has not taken in yet
+const MAX_UNREAD_ALL = 80 * 1024 * 1024; // all together, or a few that never read would fill the memory
 const MAX_LOG = 120;
 const MAX_CHAT = 100;
 const MAX_AUTO_MOVES = 60; // per player and turn, then the autopilot only does what brings the game forward
 
 const pickOne = <T>(from: readonly T[]): T => from[Math.floor(Math.random() * from.length)];
 
+/** Everybody who is connected. */
+export const conns = new Set<Conn>();
+
 function pass(conn: Conn, data: string) {
   const { ws } = conn;
   if (ws.bufferedAmount > MAX_UNREAD) ws.terminate(); // too slow to take what we send
-  if (data.length > 100_000) conn.busyUntil = Date.now() + data.length / 20; // 20 KB a second
+  if (data.length > 100_000) { // a board full of pictures
+    conn.busyUntil = Math.max(Date.now(), conn.busyUntil) + data.length / 20; // 20 KB a second
+    let unread = data.length, worst = conn;
+    for (const c of conns) {
+      if (c.ws.readyState !== c.ws.OPEN) continue;
+      unread += c.ws.bufferedAmount;
+      if (c.ws.bufferedAmount > worst.ws.bufferedAmount) worst = c;
+    }
+    if (unread > MAX_UNREAD_ALL) worst.ws.terminate();
+  }
   if (ws.readyState === ws.OPEN) ws.send(data);
 }
 export const send = (conn: Conn, msg: ServerMsg) => pass(conn, JSON.stringify(msg));

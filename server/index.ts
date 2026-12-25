@@ -11,11 +11,10 @@ import { DEFAULT_SETTINGS, MAX_PLAYERS } from '../shared/types.ts';
 import { cleanRecipe } from '../shared/validate.ts';
 import { Builds } from './builds.ts';
 import { parseMessage } from './messages.ts';
-import { Room, send, type Conn } from './room.ts';
+import { conns, Room, send, type Conn } from './room.ts';
 import { serveStatic } from './static.ts';
 
 const rooms = new Map<string, Room>();
-const conns = new Set<Conn>();
 const builds = new Builds();
 const MAX_ROOMS = 2000;
 /** Uploaded pictures make a board large. All of those together have to fit into the memory; there is always room for the others. */
@@ -106,7 +105,8 @@ function createRoom(conn: Conn, { recipe, settings }: Build, build: Room['build'
 async function handleBuilds(conn: Conn, msg: ClientMsg): Promise<ErrorCode | null> {
   const { id } = conn;
   if (msg.t === 'build' && conn.ws.bufferedAmount > MAX_MESSAGE) return 'tooFast'; // still busy with the boards before this one
-  await Promise.race([builds.ready, new Promise((done) => setTimeout(done, 2000))]); // everything else this player asks for waits behind it
+  // A link to a build often wakes up the server and its database: that one may take longer. Everything else this player asks for waits behind it.
+  await Promise.race([builds.ready, new Promise((done) => setTimeout(done, msg.t === 'builds' ? 2000 : 8000))]);
   // As long as the list cannot be read there are only the builds of the house, to look at and to play.
   if (!builds.isOpen && (msg.t === 'builds' ? msg.sort === 'mine' : !['build', 'load', 'create'].includes(msg.t))) return 'noShelf';
   switch (msg.t) {

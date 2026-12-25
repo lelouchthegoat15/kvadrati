@@ -3,7 +3,8 @@ import { cityCount, contentCount, fitRecipe, GROUP_COLORS, MAX_CONTENT, roomFor 
 import type { Build } from './builds.ts';
 import { COUNTRIES, countryAirport, countryGroup } from './content/countries.ts';
 import { FLAGS } from './content/flags.ts';
-import { GEORGIA_REGIONS, TBILISI_DISTRICTS } from './content/georgia.ts';
+import { GEORGIA_DECKS, GEORGIA_REGIONS, TBILISI_DISTRICTS } from './content/georgia.ts';
+import { WORLD_DECKS } from './content/world.ts';
 import { looseJson } from './loose.ts';
 import type { BoardRecipe, CardDef, CardEffect, CityDef, CornerId, GroupDef, ImageRef, Lang, LocalText, PlaceDef, TaxDef } from './types.ts';
 import { cleanRecipe, cleanSettings, isObject, NUMBERS, SWITCHES, TURN_SECONDS } from './validate.ts';
@@ -18,6 +19,11 @@ const CORNERS: CornerId[] = ['start', 'lift', 'holiday', 'goToLift'];
 const MAX_SETS = 14;
 const MAX_CITIES = 4;
 const MIN_MESSAGES = 8;
+const MAX_CARDS = 60; // in a deck
+
+/** How many messages of this board somebody wrote for it. An AI does not get to see them. */
+const USUAL = new Set([WORLD_DECKS, GEORGIA_DECKS].flatMap((decks) => Object.values(decks)).flatMap((deck) => deck.cards.map((c) => c.text.en)));
+const ownMessages = ({ decks }: BoardRecipe) => Object.values(decks).flatMap((deck) => deck.cards).filter((c) => !USUAL.has(c.text.en)).length;
 
 // ---------------------------------------------------------------- the way there
 
@@ -73,7 +79,7 @@ The form:
 - companies: up to 8. "icon" is ${ICONS.join(', ')}, or one emoji.
 - taxes: up to 6, each with "amount" (0 to 2000) or "percent" (1 to 50, of the player's cash).
 - corners, floors: the words for the four corners and the five building levels.
-- messages: the cards that players draw. The game has its own, so write some only if I ask for them: ${MIN_MESSAGES} to 60, half of them good news. {"from":{"en":"Bank","ka":"ბანკი"},"text":{"en":"…","ka":"…"},"money":-50}. The text has at most 240 characters. Instead of "money" (from or to the bank) a message can have one of: "moneyFromEach":20 (every other player pays that; below 0 the player pays everybody), "steps":-3 (walk), "goTo":"start", "dayOff", "airport", "company", "random" or "lift" (stuck there, like in jail), "liftPass":true (gets out of the lift for free), "repairs":25 (for every floor the player has built).
+- messages: the cards that players draw. ${ownMessages(build.recipe) ? `This board has ${ownMessages(build.recipe)} of its own, which are not below. They stay, and yours are added to them, so write some only if I ask for them: 1 to 60` : `The game has its own, so write some only if I ask for them: ${MIN_MESSAGES} to 60`}, half of them good news. {"from":{"en":"Bank","ka":"ბანკი"},"text":{"en":"…","ka":"…"},"money":-50}. The text has at most 240 characters. Instead of "money" (from or to the bank) a message can have one of: "moneyFromEach":20 (every other player pays that; below 0 the player pays everybody), "steps":-3 (walk), "goTo":"start", "dayOff", "airport", "company", "random" or "lift" (stuck there, like in jail), "liftPass":true (gets out of the lift for free), "repairs":25 (for every floor the player has built).
 - settings:
   - row: squares in a row of the board, ${span('row')}. This many cities, airports, companies and taxes have room together: ${[8, 10, 12, 14, 17].map((row) => `row ${row}: ${roomFor(row)}`).join(', ')}. If there are more, the cheapest cities stay out.
   - currency "GEL" or "USD", startingCash ${span('startingCash')}, salary for each lap ${span('salary')}, maxPlayers ${span('maxPlayers')}
@@ -107,7 +113,8 @@ const line = (x: unknown) => (typeof x === 'string' ? x.trim() : '');
 
 let codes: Map<string, string> | undefined; // country names to codes
 function codeOf(text: string): string | undefined {
-  const s = text.trim().toLowerCase();
+  const s = text.trim().toLowerCase().replace(/^\u{1f3f4}([\u{e0061}-\u{e007a}]+)\u{e007f}$/u, (_, tags: string) => // the flags of England, Scotland and Wales spell their code in signs of their own
+    String.fromCharCode(...Array.from(tags, (c) => c.codePointAt(0)! - 0xe0000)).replace(/^gb/, 'gb-'));
   const letters = [...s].map((c) => c.codePointAt(0)! - 0x1f1e6); // an emoji flag is two letters out of an alphabet of its own
   const code = letters.length === 2 && letters.every((n) => n >= 0 && n < 26) ? String.fromCharCode(...letters.map((n) => n + 97)) : ALIASES[s] ?? s;
   if (FLAGS.has(code)) return code;
@@ -127,6 +134,8 @@ function countryOf(code?: string): LocalText | undefined {
   const [en, ka] = ['en', 'ka'].map((lang) => new Intl.DisplayNames([lang], { type: 'region' }).of(code.toUpperCase())!);
   return { en, ka };
 }
+
+const BROKEN = { problem: { en: 'This board cannot be played. Ask the AI for the whole JSON once more.', ka: 'ამ დაფით თამაში არ გამოვა. სთხოვე AI-ს მთლიანი JSON კიდევ ერთხელ.' } };
 
 const same = (a?: LocalText, b?: LocalText) => !!a && !!b && (a.en.toLowerCase() === b.en.toLowerCase() || (!!a.ka && a.ka === b.ka));
 
@@ -158,6 +167,7 @@ export function readAnswer(text: string, base: Build, id: string): Reading {
   if (isObject(raw.recipe) || isObject(raw.decks)) { // a file from this site
     const recipe = cleanRecipe(raw.recipe ?? raw);
     if (recipe) return { build: { recipe: { ...recipe, id }, settings: { ...base.settings, ...cleanSettings(raw.settings) } }, notes: [] };
+    if (!raw.countries) return BROKEN;
   }
 
   const notes: LocalText[] = [];
@@ -190,10 +200,10 @@ export function readAnswer(text: string, base: Build, id: string): Reading {
   };
 
   // ---- countries and their cities
-  const cityOf = (x: unknown): CityDef | undefined => {
+  const cityOf = (x: unknown, first: CityDef[] = []): CityDef | undefined => {
     const name = textOf(x);
     if (!name) return undefined;
-    const before = oldCities.find((c) => same(c.name, name));
+    const before = [...first, ...oldCities].find((c) => same(c.name, name)); // two sets can have an Old Town each
     const price = isObject(x) ? num(x.price) : undefined;
     return { id: before?.id ?? '', name, note: (isObject(x) && textOf(x.note)) || before?.note, price, rents: price === before?.price ? before?.rents : undefined };
   };
@@ -202,19 +212,22 @@ export function readAnswer(text: string, base: Build, id: string): Reading {
     const name = isObject(x) ? textOf(x) : undefined;
     const ready = READY.get(flag.toLowerCase()) ?? READY.get(codeOf(flag) ?? '') ?? [...READY.values()].find((g) => same(g.name, name));
     const image = imageOf(flag);
-    const before = old.groups.find((g) => (name ? same(g.name, name) : g.id === ready?.id));
+    const before = old.groups.find((g) => same(g.name, name ?? ready?.name));
     const title = name ?? ready?.name ?? countryOf(codeOf(flag)) ?? textOf(flag);
     if (!title) return undefined;
-    const given = isObject(x) && Array.isArray(x.cities) ? x.cities.flatMap((c) => cityOf(c) ?? []) : [];
-    const cities = given.length ? given : before?.cities ?? ready?.cities ?? [];
+    const given = isObject(x) && Array.isArray(x.cities) ? x.cities.flatMap((c) => cityOf(c, before?.cities) ?? []) : [];
+    const usual = before?.cities.every((c) => ready?.cities.some((r) => same(r.name, c.name))); // a code stands for the cities of the game, but perhaps not all of them are on the board
+    const cities = given.length ? given : (name || usual ? before?.cities : undefined) ?? ready?.cities ?? [];
     if (!cities.length) { note(`${title.en} has no cities, so it stays out. Ask the AI to add some.`, `${title.ka ?? title.en}: ქალაქები არ უწერია, ამიტომ დაფაზე არ არის. სთხოვე AI-ს, ქალაქები დაუმატოს.`); return undefined; }
     if (cities.length > MAX_CITIES) note(`${title.en} has ${cities.length} cities. Only the last ${MAX_CITIES} are taken.`, `${title.ka ?? title.en}: ${cities.length} ქალაქიდან მხოლოდ ბოლო ${MAX_CITIES} ავიღეთ.`);
     const color = isObject(x) && /^#[0-9a-f]{6}$/i.test(line(x.color)) ? line(x.color) : before?.color ?? '';
     const picture = image ?? before?.image ?? ready?.image;
     if (!picture) note(`${title.en} has no flag. Pick a picture for it with “Change by hand”.`, `${title.ka ?? title.en}: დროშა ვერ ვიპოვეთ. სურათის ასარჩევად დააჭირე „ხელით შეცვლას“.`);
-    return { id: before?.id ?? ready?.id ?? `${id}-${i}`, name: title, color, image: picture ?? { type: 'art', id: 'm-custom' }, cities: cities.slice(-MAX_CITIES) };
+    // Ids of their own: the Studio keeps sets and cities of all boards side by side.
+    return { id: before?.id ?? (same(ready?.name, title) ? ready!.id : `${id}-${i}`), name: title, color, image: picture ?? { type: 'art', id: 'm-custom' }, cities: cities.slice(-MAX_CITIES).map((c, n) => (c.id ? c : { ...c, id: `${id}-${i}-${n}` })) };
   };
   const wishes = raw.countries ?? raw.groups;
+  if (wishes && !Array.isArray(wishes)) return BROKEN;
   let groups = Array.isArray(wishes) ? wishes.flatMap((x, i) => setOf(x, i) ?? []) : old.groups;
   if (groups.length > MAX_SETS) {
     const out = groups.slice(MAX_SETS).map((g) => g.name);
@@ -235,7 +248,7 @@ export function readAnswer(text: string, base: Build, id: string): Reading {
     if (country) return countryAirport(country);
     const name = textOf(x);
     if (!name) return [];
-    const was = before.find((p) => same(p.name, name));
+    const was = same(before[i]?.name, name) ? before[i] : before.find((p) => same(p.name, name));
     const fields = isObject(x) ? x : {};
     return { id: was?.id ?? '', name, note: textOf(fields.note) ?? was?.note, image: imageOf(fields.flag ?? fields.icon) ?? was?.image ?? fallback(i), price: num(fields.price) };
   }) : before);
@@ -250,9 +263,17 @@ export function readAnswer(text: string, base: Build, id: string): Reading {
     const [from, words] = isObject(x) ? [textOf(x.from), textOf(x.text)] : [];
     return from && words ? [{ id: '', from, text: words, effect: effectOf(x as Raw) }] : [];
   }) : [];
-  if (messages.length && messages.length < MIN_MESSAGES) note(`You need at least ${MIN_MESSAGES} messages of your own, so the usual ones stay.`, `საკუთარი მესიჯები მინიმუმ ${MIN_MESSAGES} უნდა იყოს, ამიტომ ჩვეულებრივები დარჩა.`);
+  const there = new Set(Object.values(old.decks).flatMap((deck) => deck.cards.map((c) => c.text.en)));
+  const added = ownMessages(old) > 0 && !messages.some((m) => there.has(m.text.en)); // the AI does not know the old ones, unless it wrote them in the same chat: then it sends all of them again
+  if (added && messages.length) note('The new messages were added to those you had. What you do not need, throw away with “Change by hand”.', 'ახალი მესიჯები ძველებს დაემატა. ზედმეტები „ხელით შეცვლით“ წაშალე.');
+  if (!added && messages.length && messages.length < MIN_MESSAGES) note(`You need at least ${MIN_MESSAGES} messages of your own, so the usual ones stay.`, `საკუთარი მესიჯები მინიმუმ ${MIN_MESSAGES} უნდა იყოს, ამიტომ ჩვეულებრივები დარჩა.`);
   // In twos: good and bad news often take turns, and each deck should get both.
-  const half = (deck: 'phone' | 'chat', n: number) => ({ ...old.decks[deck], ...(messages.length >= MIN_MESSAGES && { cards: messages.filter((_, i) => (i >> 1) % 2 === n) }) });
+  const gain = ({ effect: e }: CardDef) => ('amount' in e ? e.amount : 0);
+  const dealt = [...messages].sort((a, b) => gain(b) - gain(a)); // both decks get good and bad news, in whatever order it came
+  const half = (deck: 'phone' | 'chat', n: number) => {
+    const more = dealt.filter((_, i) => i % 2 === n);
+    return { ...old.decks[deck], ...(added ? { cards: [...old.decks[deck].cards, ...more].slice(-MAX_CARDS) } : messages.length >= MIN_MESSAGES && { cards: more }) };
+  };
   const corners = isObject(raw.corners) ? raw.corners : {};
   const floors = Array.isArray(raw.floors) ? raw.floors : [];
 
@@ -292,7 +313,7 @@ export function readAnswer(text: string, base: Build, id: string): Reading {
   const settings = { ...base.settings, ...cleanSettings(rules) };
 
   const clean = cleanRecipe(recipe);
-  if (!clean) return { problem: { en: 'This board cannot be played. Ask the AI for the whole JSON once more.', ka: 'ამ დაფით თამაში არ გამოვა. სთხოვე AI-ს მთლიანი JSON კიდევ ერთხელ.' } };
+  if (!clean) return BROKEN;
   const sets = fitRecipe(clean, settings.row).groups.length;
   if (sets < clean.groups.length) {
     note(`Only ${sets} of ${clean.groups.length} countries have room with ${settings.row} squares in a row. A longer row takes more.`, `${settings.row}-უჯრიან რიგში ${clean.groups.length} ქვეყნიდან მხოლოდ ${sets} ეტევა. გრძელ რიგში მეტი დაეტევა.`);

@@ -7,7 +7,7 @@ import { MAPS } from '../../../shared/content/maps.ts';
 import { cleanRecipe } from '../../../shared/validate.ts';
 import type { BoardRecipe, GameSettings, GroupDef } from '../../../shared/types.ts';
 import { BoardGrid } from '../board/BoardGrid.tsx';
-import { openModal, read, save as remember, send, toast, useIsHost, useL, useStore, useT } from '../store.ts';
+import { isOnline, openModal, read, save as remember, send, toast, useIsHost, useL, useStore, useT } from '../store.ts';
 import { Button, IconButton, Img } from '../ui/index.tsx';
 import { PlacePicker, SetsStep } from './Cards.tsx';
 import { dropLast, finish, loadSets, mostSets, nounOf, preview, problems, selOfTile, sourceOf, storeSets, tileOfSel, uid, withSet, type Desk, type Problem, type Sel, type Step } from './draft.ts';
@@ -17,7 +17,7 @@ import { Form, takeAway } from './Forms.tsx';
 import { ListsStep } from './ListsStep.tsx';
 import type { PlaceKind } from './places.ts';
 import { Marks, Plan } from './Plan.tsx';
-import { exportTemplate, importTemplate, loadTemplates, saveTemplate } from './templates.ts';
+import { exportTemplate, freeName, importTemplate, loadTemplates, saveTemplate } from './templates.ts';
 import './studio.css';
 
 interface History { past: BoardRecipe[]; now: BoardRecipe; future: BoardRecipe[]; tag?: string; at: number }
@@ -176,13 +176,14 @@ export function Studio({ start, fresh, onClose, ...given }: { start?: BoardRecip
   const importFile = async (file: File) => {
     const result = await importTemplate(file);
     if (!result) return toast('This file is not a KVADRATI board.', 'ეს ფაილი KVADRATI-ს დაფა არ არის.');
-    edit(() => result.template.recipe);
-    setRow(result.template.settings.row);
+    const { recipe, name, settings: { row: long } } = result.template;
+    edit(() => (templates.includes(T(recipe.name)) ? { ...recipe, name: { en: name } } : recipe)); // or it would replace the own board of that name
+    setRow(long);
     setTemplates(loadTemplates().map((t) => t.name));
     toast('The board from the file is open.', 'ფაილიდან დაფა გახსნილია.');
   };
   const play = () => {
-    const recipe = ready();
+    const recipe = isOnline() && ready();
     if (!recipe) return;
     if (dirty) save(recipe);
     send({ t: 'recipe', recipe });
@@ -190,6 +191,15 @@ export function Studio({ start, fresh, onClose, ...given }: { start?: BoardRecip
     settled();
     onClose();
     toast('This is the board of your room now.', 'ოთახში ახლა ეს დაფა დევს.');
+  };
+  const carryOn = ({ draft: now, ...rest }: Unfinished) => {
+    const recipe = fresh && ready(); // the board from the AI is nowhere else yet
+    if (recipe && saveTemplate(freeName(T(recipe.name)), settings(), recipe)) toast('The new board is among your templates.', 'ახალი დაფა შაბლონებში შევინახეთ.');
+    setHistory({ past: [], now, future: [], at: 0 });
+    setRow(rest.row);
+    setGiven({ rules: rest.rules, build: rest.build });
+    setTemplates(loadTemplates().map((t) => t.name));
+    setFound(null);
   };
   const publish = () => {
     const recipe = ready();
@@ -276,7 +286,7 @@ export function Studio({ start, fresh, onClose, ...given }: { start?: BoardRecip
       {found && (
         <Ask text={L(`“${T(found.draft.name)}” was not saved last time. Carry on with it?`, `ბოლოს „${T(found.draft.name)}“ არ შეინახე. გავაგრძელოთ?`)}>
           <Button kind="dark" onClick={() => { settled(); setFound(null); }}>{L('No, delete it', 'არა, წაშალე')}</Button>
-          <Button onClick={() => { setHistory({ past: [], now: found.draft, future: [], at: 0 }); setRow(found.row); setGiven({ rules: found.rules, build: found.build }); setFound(null); }}>{L('Carry on', 'გავაგრძელოთ')}</Button>
+          <Button onClick={() => carryOn(found)}>{L('Carry on', 'გავაგრძელოთ')}</Button>
         </Ask>
       )}
       {waiting && (

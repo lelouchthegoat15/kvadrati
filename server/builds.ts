@@ -125,6 +125,7 @@ export class Builds {
       await this.inTurn(() => this.shelf.put(info, board));
     } catch (error) {
       tell(error as Error);
+      if (!old) this.inTurn(() => this.shelf.remove(id)).catch(tell); // perhaps only the answer got lost, and it would be there twice after the next try
       return 'noShelf';
     }
     if (old && !this.entries.has(id)) return 'noBuild'; // deleted in the meantime

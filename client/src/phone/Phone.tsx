@@ -91,13 +91,14 @@ function Chips({ game: { state } }: { game: Game }) {
     const el = row.current!, now = el.querySelector<HTMLElement>('.now');
     if (now) el.scrollTo({ left: now.offsetLeft - (el.clientWidth - now.offsetWidth) / 2, behavior: 'smooth' });
   }, [state.turn]);
-  const [at, setAt] = useState<string | null>(null), lit = at && !state.players[at].out ? at : null;
+  const [at, setAt] = useState<string | null>(null), lit = at && state.players[at]?.out === false ? at : null; // after a sleep others may play here
   useEffect(() => {
     shineOn(lit);
     if (!lit) return;
     const away = (e: PointerEvent) => { if (!row.current!.contains(e.target as Node)) setAt(null); };
-    addEventListener('pointerdown', away);
-    return () => removeEventListener('pointerdown', away);
+    const ends = ['pointerup', 'pointercancel'] as const; // when the finger is gone, or it would press what comes to light
+    ends.forEach((end) => addEventListener(end, away));
+    return () => ends.forEach((end) => removeEventListener(end, away));
   }, [lit]);
   useEffect(() => () => shineOn(null), []);
   return (

@@ -70,7 +70,7 @@ export function save(key: string, value: string) {
 const errand = (): ModalState | null => { try { return JSON.parse(sessionStorage.getItem('kv.ai')!); } catch { return null; } };
 export function keepErrand(modal: ModalState) {
   try { sessionStorage.setItem('kv.ai', JSON.stringify(modal)); } catch { /* no space for it: then one opens it again */ }
-  return () => sessionStorage.removeItem('kv.ai');
+  return () => { try { sessionStorage.removeItem('kv.ai'); } catch { /* not allowed */ } };
 }
 
 const idleFx: Fx = { dice: { n: 0, d: [3, 5], rolling: false }, pos: {}, walk: null, mood: {}, floats: [], card: null, lit: null };
@@ -272,6 +272,9 @@ function receive(msg: ServerMsg) {
     set({ rooms: msg.rooms });
   } else if (msg.t === 'room') {
     resetPlayback();
+    const { modal } = get();
+    // Back after a sleep, and others play here by now: a deal with somebody who is gone cannot be shown.
+    if ((modal?.kind === 'trade' || modal?.kind === 'viewTrade') && String(room?.game?.order) !== String(msg.room.game?.order)) set({ modal: null });
     set({ fx: idleFx, tile: null });
     setRoom(msg.room);
     if (next) set({ modal: next });

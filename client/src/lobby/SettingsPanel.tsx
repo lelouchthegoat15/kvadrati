@@ -237,6 +237,8 @@ function Templates() {
   }, [doomed]);
   const file = useRef<HTMLInputElement>(null);
   const refresh = () => setList(loadTemplates());
+  const modal = useStore((s) => s.modal);
+  useEffect(refresh, [modal]); // the Studio saves some as well
 
   const saveRoom = () => {
     const room = useStore.getState().room!;

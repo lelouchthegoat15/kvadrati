@@ -27,10 +27,11 @@ export function PublishModal({ build, replaces, onTable, onBack, onClose }: { bu
   const [before] = useState(() => useStore.getState().published);
   const published = useStore((s) => s.published);
   const done = published !== before ? published : null;
-  const [sent, setSent] = useState(false);
-  const answers = useStore((s) => s.toasts);
+  const latest = useStore((s) => s.toasts.at(-1)?.id ?? 0);
+  const [sent, setSent] = useState<number | null>(null); // the latest message on the screen when the board went off
   const conn = useStore((s) => s.conn);
-  useEffect(() => setSent(false), [answers, conn]); // an error came back, or no answer will
+  useEffect(() => setSent(null), [conn]); // no answer will come
+  useEffect(() => { if (sent !== null && latest > sent) setSent(null); }, [latest]); // a newer one: an error came back
 
   const info = useMemo(() => infoOf(build, { id: 'draft', note: { en: '' }, by: { id: me, name: '' }, at: 0, plays: 0, likes: 0 }), [build]);
   const facts = useFacts(info);
@@ -38,11 +39,11 @@ export function PublishModal({ build, replaces, onTable, onBack, onClose }: { bu
   const complete = !!name.trim() && !!by.trim();
   const publish = (e: FormEvent) => {
     e.preventDefault();
-    if (!complete || sent || !isOnline()) return;
+    if (!complete || sent !== null || !isOnline()) return;
     if (!useStore.getState().name) { save('name', by.trim()); useStore.setState({ name: by.trim() }); }
     const title = name === T(build.recipe.name) ? build.recipe.name : { en: name.trim() }; // unchanged it keeps its other language
     send({ t: 'publish', name: by, note, settings: build.settings, recipe: { ...build.recipe, name: title }, ...(again && replaces && { replaces }) });
-    setSent(true);
+    setSent(latest);
   };
   useEffect(() => {
     if (!done) return;
@@ -91,7 +92,7 @@ export function PublishModal({ build, replaces, onTable, onBack, onClose }: { bu
             </div>
           )}
           {!complete && <p className="bu-missing">{!name.trim() ? L('The board still needs a name.', 'დაფას ჯერ სახელი აკლია.') : L('Write your name on it as well.', 'შენი სახელიც მიაწერე.')}</p>}
-          <Button type="submit" size="big" disabled={!complete || sent}><Pin />{again ? L('Update', 'განახლება') : L('Publish', 'გამოქვეყნება')}</Button>
+          <Button type="submit" size="big" disabled={!complete || sent !== null}><Pin />{again ? L('Update', 'განახლება') : L('Publish', 'გამოქვეყნება')}</Button>
           <p className="bu-small">{L('You can change or delete it at any time, from this browser.', 'შეცვლა და წაშლა ნებისმიერ დროს შეგიძლია, ამავე ბრაუზერიდან.')}</p>
         </div>
       </form>

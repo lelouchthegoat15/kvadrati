@@ -83,7 +83,7 @@ function read(s: string, from: number): { value: Raw; cut: boolean; end: number 
   return { value: object(), cut, end: i };
 }
 
-/** The object in the text that is `wanted`, or null. Of several the one with the most in it counts, and the others for what it does not say. `cut`: the text ended before the object did. */
+/** The object in the text that is `wanted`, or null. Of several the last one with countries counts, as in a copied chat, and the others for what it does not say. `cut`: the text ended before the object did. */
 export function looseJson(text: string, wanted: (value: Raw) => boolean): { value: Raw; cut: boolean } | null {
   try {
     const value: unknown = JSON.parse(text); // a whole file, perhaps with large pictures in it
@@ -100,6 +100,6 @@ export function looseJson(text: string, wanted: (value: Raw) => boolean): { valu
     }
   } catch { /* thousands of brackets inside of each other */ }
   if (!all.length) return null;
-  all.sort((a, b) => Object.keys(a.value).length - Object.keys(b.value).length);
+  all.sort((a, b) => Number(Array.isArray(a.value.countries)) - Number(Array.isArray(b.value.countries)));
   return { value: Object.assign({}, ...all.map((x) => x.value)), cut: all.some((x) => x.cut) };
 }

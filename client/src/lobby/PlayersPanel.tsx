@@ -125,7 +125,7 @@ function GameList() {
   const sorted = over ? players.sort((a, b) => (a.place ?? 0) - (b.place ?? 0)) : [...players.filter((p) => !p.out), ...players.filter((p) => p.out).sort((a, b) => (a.place ?? 0) - (b.place ?? 0))];
   // Lit on the board: whoever the pointer or the focus is on, otherwise whose sheet is open.
   const [at, setAt] = useState<string | null>(null);
-  const lit = [at, open?.id].find((id) => id && !state.players[id].out) ?? null;
+  const lit = [at, open?.id].find((id) => id && state.players[id]?.out === false) ?? null; // after a sleep others may play here
   useEffect(() => shineOn(lit), [lit]);
   useEffect(() => () => shineOn(null), []);
   // A list that does not fit keeps the player on turn in view, but never under somebody's pointer.

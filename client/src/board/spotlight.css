@@ -15,7 +15,7 @@
 .bd-yard { transition: opacity 0.14s; }
 .sp-view {
   --most: round(clamp(10, 1.55 * var(--count), 18), 1); --w: min(58cqb / (1.12 + var(--most) * 0.2278), 80cqi / var(--count));
-  position: absolute; inset: 0; z-index: 6; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: calc(70cqmin / var(--side)) clamp(14px, 5.5cqi, 64px) calc(60cqmin / var(--side)); pointer-events: none;
+  position: absolute; inset: 0; z-index: 6; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: calc(70cqmin / var(--side)) clamp(14px, 5.5cqi, 64px) calc(60cqmin / var(--side)); /* it takes the touches itself: the buttons under it are only invisible */
   background: radial-gradient(70cqi 34cqb at 50% 82%, color-mix(in srgb, var(--c) 34%, transparent), transparent), linear-gradient(rgb(2 9 16 / 0.94), rgb(6 24 36 / 0.93) 55%, rgb(20 40 52 / 0.92) 80%, rgb(3 11 17 / 0.95) 81%); animation: sp-dusk 0.18s;
 }
 @keyframes sp-dusk { from { opacity: 0; } }

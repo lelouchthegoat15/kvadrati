@@ -165,7 +165,9 @@ export function withCity(group: GroupDef): GroupDef {
 /** With one more set, in a colour nobody else has. `out`: the one whose place it takes. */
 export function withSet(draft: BoardRecipe, set: GroupDef, at: number, out?: string): BoardRecipe {
   const groups = draft.groups.filter((g) => g.id !== out);
-  groups.splice(at, 0, { ...set, color: !set.color || groups.some((g) => g.color === set.color) ? nextColor(groups) : set.color });
+  const there = new Set(groups.flatMap((g) => g.cities.map((c) => c.id)));
+  const cities = set.cities.map((c) => (there.has(c.id) ? { ...c, id: uid() } : c)); // sets of older boards can have the same ids
+  groups.splice(at, 0, { ...set, cities, color: !set.color || groups.some((g) => g.color === set.color) ? nextColor(groups) : set.color });
   return makeRoom({ ...draft, groups }, set.id);
 }
 
