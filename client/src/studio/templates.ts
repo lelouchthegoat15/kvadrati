@@ -27,6 +27,10 @@ export function freeName(name: string) {
   return free;
 }
 
+/** Where a board goes that is saved without being asked: to its own older version, and never over another board of the same name. `ids`: those it had. */
+export const nameFor = (name: string, ids: string[]) =>
+  loadTemplates().find((t) => ids.includes(t.recipe.id) && (t.name === name || t.name.startsWith(`${name.slice(0, 36)} `)))?.name ?? freeName(name);
+
 /** Saving under an existing name replaces that template. */
 export const saveTemplate = (name: string, settings: GameSettings, recipe: BoardRecipe) =>
   store([make(name, settings, recipe), ...loadTemplates().filter((t) => t.name !== name)]);

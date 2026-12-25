@@ -328,6 +328,10 @@ function receive(msg: ServerMsg) {
     next = null;
     toast(ERRORS[msg.code].en, ERRORS[msg.code].ka!);
     if (msg.code === 'noBuild' && get().modal?.kind === 'builds') set({ modal: { kind: 'builds' } });
+    if (msg.code === 'noShelf') { // whoever followed a link may have woken up the server and its database
+      const { modal } = get();
+      if (modal?.kind === 'builds' && modal.id) setTimeout(() => { if (get().modal === modal && get().opened?.info.id !== modal.id) send({ t: 'build', id: modal.id! }); }, 4000);
+    }
     if (msg.code === 'noRoom') {
       const { modal } = get();
       history.replaceState(null, '', `/${location.search}`); // replaced, or the back button would end up here again

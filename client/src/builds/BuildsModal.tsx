@@ -5,7 +5,7 @@ import type { BuildInfo, BuildSort } from '../../../shared/builds.ts';
 import { sfx } from '../audio.ts';
 import { Whole } from '../lobby/MapsModal.tsx';
 import { copy } from '../lobby/SharePanel.tsx';
-import { createRoom, isOnline, linkTo, openModal, rulesOf, send, toast, useIsHost, useL, useStore, useT } from '../store.ts';
+import { buildIn, createRoom, isOnline, linkTo, openModal, rulesOf, send, toast, useIsHost, useL, useStore, useT } from '../store.ts';
 import { Button, IconButton, Img, Modal } from '../ui/index.tsx';
 import { BoardTabs } from './BoardTabs.tsx';
 import { Flyer, hangOf, useDifferences, useFacts } from './Flyer.tsx';
@@ -30,11 +30,13 @@ function Wall({ last, first = 'top', onClose }: { last?: string; first?: BuildSo
   const [sort, setSort] = useState<BuildSort>((last && shelf?.sort) || first);
   const [find, setFind] = useState((last && shelf?.find) || '');
   const list = useRef<HTMLDivElement>(null);
+  const back = useRef(!!last); // back from one of them: everything is still there
 
   useEffect(() => {
     if (!online) return;
     const now = useStore.getState().shelf;
-    const known = last && now?.sort === sort && now.find === find; // back from one of them: everything is still there
+    const known = back.current && now?.sort === sort && now.find === find;
+    back.current = false; // not after a break of the connection: the home page has asked for another list by then
     if (known) return;
     const timer = setTimeout(() => send({ t: 'builds', sort, find, from: 0 }), now?.find === find ? 0 : 250);
     return () => clearTimeout(timer);
@@ -53,7 +55,7 @@ function Wall({ last, first = 'top', onClose }: { last?: string; first?: BuildSo
             {sorts.map(([key, label]) => <button key={key} type="button" aria-pressed={sort === key} onClick={() => { sfx('switch'); setSort(key); }}>{label}</button>)}
           </div>
           <label className="bu-find">
-            <Search /><input className="ui-input" type="search" value={find} maxLength={60} aria-label={L('Search', 'ძებნა')} placeholder={L('Name, country, author', 'სახელი, ქვეყანა, ავტორი')} onChange={(e) => setFind(e.target.value)} />
+            <Search /><input className="ui-input" type="search" value={find} maxLength={60} aria-label={L('Search', 'ძებნა')} placeholder={L('Name, country, author', 'სახელი, ქვეყანა, ავტორი')} onChange={(e) => { const link = buildIn(e.target.value); if (link) openSheet(link); else setFind(e.target.value); }} />
           </label>
           {!!shown?.builds.length && <IconButton label={L('Surprise me', 'შემთხვევითი დაფა')} onClick={() => { sfx('dice'); openSheet(shown.builds[Math.floor(Math.random() * shown.builds.length)].id); }}><Dices /></IconButton>}
         </header>
@@ -152,7 +154,7 @@ function Open({ id, onAll, onClose }: { id: string; onAll?: () => void; onClose:
             )}
           </div>
         )}
-        {opened ? <Whole recipe={opened.build.recipe} rules={opened.build.settings} /> : <div className="lb-whole" />}
+        {opened ? <Whole recipe={opened.build.recipe} rules={opened.build.settings} /> : <div className="lb-whole">{!info && <p className="bu-none">{L('One moment…', 'ერთი წამი…')}</p>}</div>}
       </div>
     </Modal>
   );

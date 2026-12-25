@@ -17,7 +17,7 @@ import { Form, takeAway } from './Forms.tsx';
 import { ListsStep } from './ListsStep.tsx';
 import type { PlaceKind } from './places.ts';
 import { Marks, Plan } from './Plan.tsx';
-import { exportTemplate, freeName, importTemplate, loadTemplates, saveTemplate } from './templates.ts';
+import { exportTemplate, freeName, importTemplate, loadTemplates, nameFor, saveTemplate } from './templates.ts';
 import './studio.css';
 
 interface History { past: BoardRecipe[]; now: BoardRecipe; future: BoardRecipe[]; tag?: string; at: number }
@@ -157,10 +157,11 @@ export function Studio({ start, fresh, onClose, ...given }: { start?: BoardRecip
     return recipe;
   };
   const settings = () => ({ ...(useStore.getState().room?.settings ?? room.settings), ...rules, row });
-  /** Keeps the board as a template. False when that did not work. */
-  const save = (recipe = ready()) => {
+  /** Keeps the board as a template. False when that did not work. `asked`: the button says that a board of the same name goes. */
+  const save = (recipe = ready(), asked = true) => {
     if (!recipe) return false;
-    if (!saveTemplate(T(recipe.name), settings(), recipe)) {
+    const name = T(recipe.name);
+    if (!saveTemplate(asked || (build && !fresh) ? name : nameFor(name, [draft.id, boardId]), settings(), recipe)) {
       toast('This browser is out of space. Save the board to a file instead.', 'ბრაუზერში ადგილი აღარ არის. შეინახე დაფა ფაილად.');
       return false;
     }
@@ -185,7 +186,7 @@ export function Studio({ start, fresh, onClose, ...given }: { start?: BoardRecip
   const play = () => {
     const recipe = isOnline() && ready();
     if (!recipe) return;
-    if (dirty) save(recipe);
+    if (dirty) save(recipe, false);
     send({ t: 'recipe', recipe });
     send({ t: 'settings', patch: { ...rules, row } });
     settled();
@@ -204,9 +205,10 @@ export function Studio({ start, fresh, onClose, ...given }: { start?: BoardRecip
   const publish = () => {
     const recipe = ready();
     if (!recipe) return;
-    if (dirty) save(recipe);
+    const kept = !dirty || save(recipe, false);
     settled();
-    openModal({ kind: 'publish', build: { recipe, settings: settings() }, replaces: build });
+    // Closing the sheet leads back here: without room in the browser the board is nowhere else.
+    openModal({ kind: 'publish', build: { recipe, settings: settings() }, replaces: build, back: { kind: 'studio', recipe, rules: { ...rules, row }, build, fresh: !kept } });
   };
 
   const noun = nounOf(draft.groups);
