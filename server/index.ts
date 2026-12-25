@@ -229,7 +229,7 @@ const MAX_MESSAGE = 3 * 1024 * 1024;
 const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: MAX_MESSAGE });
 
 wss.on('connection', (ws, req) => {
-  const conn: Conn = { ws, ip: ipOf(req), id: '', room: null, browsing: false, alive: true, turn: Promise.resolve(), waiting: 0, hits: [], chats: [] };
+  const conn: Conn = { ws, ip: ipOf(req), id: '', room: null, browsing: false, alive: true, busyUntil: 0, turn: Promise.resolve(), waiting: 0, hits: [], chats: [] };
   conns.add(conn);
   ws.on('pong', () => { conn.alive = true; });
   ws.on('error', () => ws.terminate());
@@ -261,7 +261,7 @@ async function take(conn: Conn, data: Buffer) {
 
 const heartbeat = setInterval(() => {
   for (const conn of conns) {
-    if (!conn.alive) conn.ws.terminate(); // no answer to the last ping
+    if (!conn.alive && Date.now() > conn.busyUntil) conn.ws.terminate(); // no answer to the last ping
     conn.alive = false;
     conn.ws.ping();
   }

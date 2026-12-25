@@ -100,7 +100,7 @@ const LABELS: Record<keyof typeof NUMBERS, [en: string, ka: string]> = {
 const ALIASES: Record<string, string> = { uk: 'gb', en: 'gb', england: 'gb-eng', scotland: 'gb-sct', wales: 'gb-wls', turkey: 'tr', usa: 'us', america: 'us' };
 
 const num = (x: unknown) => {
-  const n = typeof x === 'number' ? x : typeof x === 'string' ? parseFloat(x.replace(/[^\d.-]/g, '')) : NaN;
+  const n = typeof x === 'number' ? x : typeof x === 'string' ? parseFloat(x.replace(/[−–]/g, '-').replace(/[^\d.-]/g, '')) : NaN;
   return Number.isFinite(n) ? n : undefined;
 };
 const line = (x: unknown) => (typeof x === 'string' ? x.trim() : '');
@@ -251,7 +251,8 @@ export function readAnswer(text: string, base: Build, id: string): Reading {
     return from && words ? [{ id: '', from, text: words, effect: effectOf(x as Raw) }] : [];
   }) : [];
   if (messages.length && messages.length < MIN_MESSAGES) note(`You need at least ${MIN_MESSAGES} messages of your own, so the usual ones stay.`, `საკუთარი მესიჯები მინიმუმ ${MIN_MESSAGES} უნდა იყოს, ამიტომ ჩვეულებრივები დარჩა.`);
-  const half = (deck: 'phone' | 'chat', n: number) => ({ ...old.decks[deck], ...(messages.length >= MIN_MESSAGES && { cards: messages.filter((_, i) => i % 2 === n) }) });
+  // In twos: good and bad news often take turns, and each deck should get both.
+  const half = (deck: 'phone' | 'chat', n: number) => ({ ...old.decks[deck], ...(messages.length >= MIN_MESSAGES && { cards: messages.filter((_, i) => (i >> 1) % 2 === n) }) });
   const corners = isObject(raw.corners) ? raw.corners : {};
   const floors = Array.isArray(raw.floors) ? raw.floors : [];
 

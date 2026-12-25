@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { standing, type Ground, type Group, type Stand } from '../client/src/board/crowd.ts';
-import { tileBox } from '../client/src/board/geometry.ts';
+import { spanOf, tileBox } from '../client/src/board/geometry.ts';
 
 const grounds: Ground[] = [10, 7, 13].flatMap((side) => [
   { side, wide: 1.53, lift: side + 1, ball: 0.54, small: false }, { side, wide: 1, lift: side + 1, ball: 0.54, small: false }, { side, wide: 1, lift: side + 1, ball: 0.56, small: true },
@@ -43,6 +43,15 @@ describe('people on the board', () => {
     for (const ground of grounds) for (let stuck = 1; stuck <= 6; stuck++) for (let guests = 1; guests <= 6; guests++) {
       const [inside, outside] = standing(ground, [group(ground, ground.lift, stuck, true), group(ground, ground.lift, guests)]);
       for (const p of inside.spots) for (const q of outside.spots) expect(Math.hypot(p.x - q.x, p.y - q.y), `${stuck} stuck, ${guests} on the stairs, ${ground.small ? 'small' : ground.wide}`).toBeGreaterThan((inside.size + outside.size) / 2);
+    }
+  });
+
+  it('comes to an end on a board of any size, even one squeezed to a few pixels', () => {
+    for (const side of [6, 10, 15]) for (const height of [1, 10, 30, 54, 120, 300]) for (const count of [1, 2, 4, 6, 12]) for (const tile of [1, 7, side + 2, 2 * side + 3]) {
+      const ground: Ground = { side, wide: 1, lift: side + 1, ball: Math.max(0.54, 14 / (height / spanOf(side))), small: true };
+      const stands = standing(ground, [group(ground, tile, count), group(ground, tile + 1, 2)]);
+      expect(stands.map((s) => s.spots.length)).toEqual([count, 2]);
+      expect(stands.every((s) => s.size > 0 && s.spots.every((p) => Number.isFinite(p.x + p.y)))).toBe(true);
     }
   });
 

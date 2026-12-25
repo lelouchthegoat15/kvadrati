@@ -21,7 +21,8 @@ export interface Conn {
   id: string; // public player id, '' before hello
   room: Room | null;
   browsing: boolean; // on the home page, wants the public list
-  alive: boolean;
+  alive: boolean; // has answered the last ping
+  busyUntil: number; // so long a slow phone may be busy taking in a board full of pictures, and answers nothing
   turn: Promise<void>; // resolves when everything it has sent so far is dealt with
   waiting: number; // bytes of messages that are not
   hits: number[];
@@ -38,8 +39,10 @@ const MAX_AUTO_MOVES = 60; // per player and turn, then the autopilot only does 
 
 const pickOne = <T>(from: readonly T[]): T => from[Math.floor(Math.random() * from.length)];
 
-function pass({ ws }: Conn, data: string) {
+function pass(conn: Conn, data: string) {
+  const { ws } = conn;
   if (ws.bufferedAmount > MAX_UNREAD) ws.terminate(); // too slow to take what we send
+  if (data.length > 100_000) conn.busyUntil = Date.now() + data.length / 20; // 20 KB a second
   if (ws.readyState === ws.OPEN) ws.send(data);
 }
 export const send = (conn: Conn, msg: ServerMsg) => pass(conn, JSON.stringify(msg));

@@ -14,10 +14,10 @@ const list = (x: unknown, max: number): Raw[] => (Array.isArray(x) ? x.slice(0, 
 const int = (x: unknown, min: number, max: number): number | undefined =>
   typeof x === 'number' && Number.isFinite(x) ? Math.min(max, Math.max(min, Math.round(x))) : undefined;
 
-/** Single line, no control characters, at most `max` characters. */
+/** Single line, no control characters or halves of emojis (a database refuses them), at most `max` characters. */
 export const cleanString = (x: unknown, max: number): string =>
   typeof x === 'string'
-    ? Array.from(x.slice(0, max * 4).replace(/[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]+/gu, ' ').trim())
+    ? Array.from(x.slice(0, max * 4).replace(/[\p{Cc}\p{Cs}\u2028\u2029\u202a-\u202e\u2066-\u2069]+/gu, ' ').trim())
       .slice(0, max).join('').trim()
     : '';
 

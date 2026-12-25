@@ -113,7 +113,7 @@ function arrange(ground: Ground, chain: Group[]): Stand[] {
   let best: { cost: number; picks: Stand[] } | undefined;
   for (let size = ground.ball; ; size *= 0.94) {
     const smaller = 2.7 * (1 - size / ground.ball) * people;
-    if (best && smaller > best.cost) return best.picks;
+    if (best && (smaller > best.cost || size < ground.ball / 8)) return best.picks; // on a board of a few pixels the cost alone would never end it
     let ways: { cost: number; picks: Stand[] }[] = [{ cost: smaller, picks: [] }];
     for (const g of chain) {
       ways.sort((a, b) => a.cost - b.cost);

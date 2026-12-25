@@ -59,11 +59,13 @@ test('messages of one’s own', () => {
   const say = (extra: object) => ({ from: { en: 'Bank', ka: 'ბანკი' }, text: { en: 'Hello', ka: 'გამარჯობა' }, ...extra });
   const wanted = [{ money: 100 }, { money: '-50' }, { moneyFromEach: 20 }, { steps: -3 }, { goTo: 'dayOff' }, { goTo: 'lift' }, { liftPass: true }, { repairs: 25 }, {}].map(say);
   const { decks } = read(json({ messages: wanted })).recipe;
-  expect(decks.phone.cards.map((c) => c.effect)).toEqual([{ kind: 'cash', amount: 100 }, { kind: 'cashEach', amount: 20 }, { kind: 'goto', target: 'holiday' }, { kind: 'freeCard' }, { kind: 'nothing' }]);
-  expect(decks.chat.cards.map((c) => c.effect)).toEqual([{ kind: 'cash', amount: -50 }, { kind: 'steps', steps: -3 }, { kind: 'stuck' }, { kind: 'repairs', perFloor: 25, perTower: 100 }]);
+  expect(decks.phone.cards.map((c) => c.effect)).toEqual([{ kind: 'cash', amount: 100 }, { kind: 'cash', amount: -50 }, { kind: 'goto', target: 'holiday' }, { kind: 'stuck' }, { kind: 'nothing' }]);
+  expect(decks.chat.cards.map((c) => c.effect)).toEqual([{ kind: 'cashEach', amount: 20 }, { kind: 'steps', steps: -3 }, { kind: 'freeCard' }, { kind: 'repairs', perFloor: 25, perTower: 100 }]);
   const few = read(json({ messages: wanted.slice(0, 5) }));
   expect(few.recipe.decks).toEqual(base().recipe.decks);
   expect(few.notes[0]).toContain('at least 8');
+  const inTurns = read(json({ messages: Array.from({ length: 8 }, (_, i) => say({ money: i % 2 ? '−50' : 50 })) })).recipe.decks; // with a real minus sign
+  for (const { cards } of Object.values(inTurns)) expect(cards.map((c) => (c.effect as { amount: number }).amount)).toEqual([50, -50, 50, -50]);
 });
 
 test('a country the game has no cities for gets its name, and is not left out without a word', () => {
