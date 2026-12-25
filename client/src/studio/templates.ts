@@ -19,6 +19,14 @@ function store(list: Template[]) {
 
 const make = (name: string, settings: GameSettings, recipe: BoardRecipe): Template => ({ id: uid(), name, savedAt: Date.now(), settings, recipe });
 
+/** This name, or with a number where there is a template of that name already. */
+export function freeName(name: string) {
+  const taken = loadTemplates().map((t) => t.name);
+  let free = name.slice(0, 40);
+  for (let n = 2; taken.includes(free); n++) free = `${name.slice(0, 36)} ${n}`;
+  return free;
+}
+
 /** Saving under an existing name replaces that template. */
 export const saveTemplate = (name: string, settings: GameSettings, recipe: BoardRecipe) =>
   store([make(name, settings, recipe), ...loadTemplates().filter((t) => t.name !== name)]);
@@ -40,11 +48,8 @@ export async function importTemplate(file: File): Promise<{ template: Template; 
     const recipe = cleanRecipe(data.recipe);
     if (!recipe || typeof data.name !== 'string') return null;
     const settings = { ...DEFAULT_SETTINGS, ...cleanSettings(data.settings) };
-    const list = loadTemplates();
-    let name = data.name.slice(0, 40);
-    for (let n = 2; list.some((t) => t.name === name); n++) name = `${data.name.slice(0, 36)} ${n}`;
-    const template = make(name, settings, recipe);
-    return { template, stored: store([template, ...list]) };
+    const template = make(freeName(data.name), settings, recipe);
+    return { template, stored: store([template, ...loadTemplates()]) };
   } catch {
     return null;
   }

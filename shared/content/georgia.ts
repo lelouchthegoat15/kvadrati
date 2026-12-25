@@ -82,7 +82,7 @@ export const GEORGIA_REGIONS: GroupDef[] = [
 export const TBILISI_DISTRICTS: GroupDef[] = [
   set('t-lilo', 'f-market', '#8a6f4d', 'Lilo', 'ლილო', [
     ['Lilo Market', 'ლილოს ბაზრობა', 'Warehouse, shop and flat. In one room.', 'საწყობი, მაღაზია და ბინა. ერთ ოთახში.'],
-    ['Airport Settlement', 'აეროპორტის დასახლება', 'Close to the airport. Very close.', 'აეროპორტთან ახლოს. ძალიან ახლოს.'],
+    ['Orkhevi', 'ორხევი', 'Close to the airport. Very close.', 'აეროპორტთან ახლოს. ძალიან ახლოს.'],
   ]),
   set('t-gldani', 'f-moscow', '#5f7fa8', 'Gldani', 'გლდანი', [
     ['Mukhiani', 'მუხიანი', 'Last stop. There is always a seat.', 'ბოლო გაჩერება. დასაჯდომი ადგილი ყოველთვის არის.'],

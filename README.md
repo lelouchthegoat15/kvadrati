@@ -19,6 +19,11 @@ To play with friends anywhere, host it (any Node host or Docker works, one proce
 
 Rooms live in memory, so restarting the server ends running games.
 
+Builds that players publish are kept as files in `data/builds`. Where the disk is wiped with every restart (Render's free
+plan does that), give the server a Postgres database instead: put its address into the environment variable `DATABASE_URL`.
+The free plan of Neon is enough, and the table is made at the first start. To take a build down for good, delete its file,
+or its row in the table `kvadrati_builds`, and restart the server.
+
 ## Develop
 
 - `npm run dev`: server and client with live reload on http://localhost:5173

@@ -2,8 +2,9 @@ import { Check, PencilRuler } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { buildBoard, cityCount, fitRecipe } from '../../../shared/board.ts';
 import { MAPS } from '../../../shared/content/maps.ts';
-import type { BoardRecipe, Currency } from '../../../shared/types.ts';
+import type { BoardRecipe, Currency, GameSettings } from '../../../shared/types.ts';
 import { BoardGrid } from '../board/BoardGrid.tsx';
+import { BoardTabs } from '../builds/BoardTabs.tsx';
 import { openModal, useIsHost, useL, useStore, useT } from '../store.ts';
 import { loadTemplates } from '../studio/templates.ts';
 import { Button, Img, Modal } from '../ui/index.tsx';
@@ -20,11 +21,13 @@ export function MapsModal({ onClose }: { onClose: () => void }) {
   const T = useT();
   const isHost = useIsHost();
   const recipe = useStore((s) => s.room!.recipe);
-  const { row, currency } = useStore((s) => s.room!.settings);
+  const settings = useStore((s) => s.room!.settings);
+  const { row, currency } = settings;
   const [preview, setPreview] = useState<Entry | null>(null);
   const [saved] = useState(() => loadTemplates().filter((t) => isOwn(t.recipe)).map((t): Entry => ({ key: t.id, name: t.name, recipe: t.recipe, currency: t.settings.currency })));
-  // The board on the table may be one that nobody has saved here.
-  const own = !isOwn(recipe) || saved.some((e) => e.recipe.id === recipe.id) ? saved : [{ key: 'here', recipe, currency }, ...saved];
+  // The board on the table may be one that nobody has saved here. A published one hangs with the others.
+  const published = useStore((s) => !!s.room!.build);
+  const own = published || !isOwn(recipe) || saved.some((e) => e.recipe.id === recipe.id) ? saved : [{ key: 'here', recipe, currency }, ...saved];
   const active = [...READY, ...own].find((e) => e.recipe.id === recipe.id)?.key;
   const last = useRef(active); // the board in view on a phone: the one just looked at, else the one on the table
   const here = useRef<HTMLElement>(null);
@@ -45,7 +48,7 @@ export function MapsModal({ onClose }: { onClose: () => void }) {
             {facts(preview)}
             <div className="lb-preview-btns">
               {isHost && (preview.key === active ? <Chosen /> : <Button onClick={() => use(preview)}>{L('Choose', 'აირჩიე')}</Button>)}
-              {isHost && <Button kind="dark" onClick={() => openModal({ kind: 'studio', recipe: preview.recipe, currency: preview.currency })}><PencilRuler />{L('Change a copy', 'ასლის შეცვლა')}</Button>}
+              {isHost && <Button kind="dark" onClick={() => openModal({ kind: 'studio', recipe: preview.recipe, rules: { currency: preview.currency } })}><PencilRuler />{L('Change a copy', 'ასლის შეცვლა')}</Button>}
               <Button kind="dark" onClick={() => setPreview(null)}>{L('All boards', 'ყველა დაფა')}</Button>
             </div>
             <ul>
@@ -54,7 +57,7 @@ export function MapsModal({ onClose }: { onClose: () => void }) {
               ))}
             </ul>
           </div>
-          <Whole recipe={preview.recipe} row={row} />
+          <Whole recipe={preview.recipe} rules={{ ...settings, currency: preview.currency }} />
         </div>
       </Modal>
     );
@@ -75,8 +78,10 @@ export function MapsModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal onClose={onClose} width={1720}>
       <div className="lb-boards">
-        <h2 className="px">{L('Boards', 'დაფები')}</h2>
-        {!isHost && <p className="lb-hostpick">{L('The host picks the board.', 'დაფას მასპინძელი ირჩევს.')}</p>}
+        <header className="bu-head">
+          <BoardTabs on="maps" />
+          {!isHost && <p>{L('The host picks the board.', 'დაფას მასპინძელი ირჩევს.')}</p>}
+        </header>
         <div className="lb-street">
           {READY.map(house)}
           {isHost && (
@@ -87,6 +92,7 @@ export function MapsModal({ onClose }: { onClose: () => void }) {
               </button>
               <p className="lb-facts">{L('Your cities, prices and messages', 'შენი ქალაქები, ფასები, მესიჯები')}</p>
               <Button onClick={() => openModal({ kind: 'studio' })}>{L('Build your own', 'ააწყვე შენი დაფა')}</Button>
+              <button type="button" className="lb-more" onClick={() => openModal({ kind: 'ai' })}>{L('Or ask an AI', 'ან AI-ს სთხოვე')}</button>
             </article>
           )}
         </div>
@@ -107,7 +113,7 @@ function Chosen() {
 }
 
 /** The whole board as it will lie on the table. */
-function Whole({ recipe, row }: { recipe: BoardRecipe; row: number }) {
-  const board = useMemo(() => buildBoard(recipe, row), [recipe, row]);
-  return <div className="lb-whole"><BoardGrid board={board}><div><Img image={recipe.image} /></div></BoardGrid></div>;
+export function Whole({ recipe, rules }: { recipe: BoardRecipe; rules: GameSettings }) {
+  const board = useMemo(() => buildBoard(recipe, rules.row), [recipe, rules.row]);
+  return <div className="lb-whole"><BoardGrid board={board} rules={rules}><div><Img image={recipe.image} /></div></BoardGrid></div>;
 }

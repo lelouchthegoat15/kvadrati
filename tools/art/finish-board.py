@@ -6,8 +6,9 @@ from grade import film
 src, dst = sys.argv[1:]; os.makedirs(dst, exist_ok=True)
 def load(name, gain=1.):
     a = np.load(f'{src}/{name}.npy'); al = np.clip(a[..., 3:], 0, 1); return film(a[..., :3] * gain / np.maximum(al, 1e-4)), al
-if os.path.exists(f'{src}/yard.npy'):
-    rgb, _ = load('yard'); im = Image.fromarray((np.clip(rgb, 0, 1) * 255 + np.random.default_rng(1).random(rgb.shape)).clip(0, 255).astype(np.uint8)); im.save(f'{dst}/yard.webp', quality=80, method=6); print('yard', im.size, os.path.getsize(f'{dst}/yard.webp') // 1024, 'KB')
+for name in ('yard', 'yard-wide'):
+    if not os.path.exists(f'{src}/{name}.npy'): continue
+    rgb, _ = load(name); im = Image.fromarray((np.clip(rgb, 0, 1) * 255 + np.random.default_rng(1).random(rgb.shape)).clip(0, 255).astype(np.uint8)); im.save(f'{dst}/{name}.webp', quality=80, method=6); print(name, im.size, os.path.getsize(f'{dst}/{name}.webp') // 1024, 'KB')
 cut = {n: load(f'b{n}') for n in range(1, 6) if os.path.exists(f'{src}/b{n}.npy')}
 if len(cut) == 5:
     box = [np.where(al[..., 0] > .5) for _, al in cut.values()]; foot = max(b[0].max() for b in box) + 1; top = min(b[0].min() for b in box); k = 238 * 2 / (foot - top)  # the tower fills the height, all share one scale

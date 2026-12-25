@@ -23,12 +23,12 @@ export const cleanString = (x: unknown, max: number): string =>
 
 // ---------------------------------------------------------------- settings
 
-const NUMBERS = { maxPlayers: [2, MAX_PLAYERS], row: [MIN_ROW, MAX_ROW], startingCash: [500, 5000], salary: [0, 1000], maxRounds: [0, 200] } as const;
-const SWITCHES = [
+export const NUMBERS = { maxPlayers: [2, MAX_PLAYERS], row: [MIN_ROW, MAX_ROW], startingCash: [500, 5000], salary: [0, 1000], maxRounds: [0, 200] } as const;
+export const SWITCHES = [
   'isPrivate', 'allowBots', 'doubleRent', 'holidayCash', 'auction', 'noRentInLift', 'mortgage', 'evenBuild',
   'randomOrder', 'notices',
 ] as const;
-const TURN_SECONDS = [0, 30, 60, 90, 120, 180];
+export const TURN_SECONDS = [0, 30, 60, 90, 120, 180];
 
 export function cleanSettings(input: unknown): Partial<GameSettings> {
   const out: Partial<GameSettings> = {};

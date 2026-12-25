@@ -9,6 +9,7 @@ import { CardView } from './Card.tsx';
 import { Dice } from './Dice.tsx';
 import { GameLog } from './log.tsx';
 import { NoticeView } from './Notice.tsx';
+import { Spotlight } from './Spotlight.tsx';
 import { Timer } from './Timer.tsx';
 import './yard.css';
 
@@ -60,6 +61,7 @@ export function Courtyard() {
   const game = useGame()!;
   const board = useStore((s) => s.board)!;
   const card = useStore((s) => s.fx.card);
+  const spot = useStore((s) => s.spot);
   const me = useStore((s) => s.me);
   const { state } = game;
   const auction = state.phase === 'auction' ? state.auction : null;
@@ -81,6 +83,7 @@ export function Courtyard() {
           </>
         )}
       </div>
+      {spot && state.players[spot] && !state.players[spot].out && !auction && state.phase !== 'over' && <Spotlight game={game} id={spot} />}
       <NoticeView id={state.notice} />
       {card && <CardView key={card.id} shown={card} board={board} />}
     </>

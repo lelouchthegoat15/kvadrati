@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     port: Number(process.env.WEB_PORT ?? 5173),
     watch: { awaitWriteFinish: { stabilityThreshold: 150, pollInterval: 40 } }, // files change while the page is open: only take whole ones
-    proxy: { '/ws': { target: `ws://localhost:${process.env.PORT ?? 8787}`, ws: true } },
+    proxy: { '/ws': { target: `ws://localhost:${process.env.PORT ?? 8787}`, ws: true }, '/cover': `http://localhost:${process.env.PORT ?? 8787}` },
   },
   test: { root: '.', include: ['tests/**/*.test.ts'] },
 });

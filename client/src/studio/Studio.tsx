@@ -5,9 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { buildBoard } from '../../../shared/board.ts';
 import { MAPS } from '../../../shared/content/maps.ts';
 import { cleanRecipe } from '../../../shared/validate.ts';
-import type { BoardRecipe, Currency, GroupDef } from '../../../shared/types.ts';
+import type { BoardRecipe, GameSettings, GroupDef } from '../../../shared/types.ts';
 import { BoardGrid } from '../board/BoardGrid.tsx';
-import { read, save as remember, send, toast, useIsHost, useL, useStore, useT } from '../store.ts';
+import { openModal, read, save as remember, send, toast, useIsHost, useL, useStore, useT } from '../store.ts';
 import { Button, IconButton, Img } from '../ui/index.tsx';
 import { PlacePicker, SetsStep } from './Cards.tsx';
 import { dropLast, finish, loadSets, mostSets, nounOf, preview, problems, selOfTile, sourceOf, storeSets, tileOfSel, uid, withSet, type Desk, type Problem, type Sel, type Step } from './draft.ts';
@@ -22,7 +22,7 @@ import './studio.css';
 
 interface History { past: BoardRecipe[]; now: BoardRecipe; future: BoardRecipe[]; tag?: string; at: number }
 /** A board that was left without being saved or thrown away: the page was closed, the connection was lost. */
-interface Unfinished { draft: BoardRecipe; row: number }
+interface Unfinished { draft: BoardRecipe; row: number; rules?: Partial<GameSettings>; build?: string }
 
 const MAX_UNDO = 100;
 const TYPING_PAUSE = 1500; // changes to the same field within this time are one undo step
@@ -37,8 +37,8 @@ function own(recipe: BoardRecipe): BoardRecipe {
   return { ...structuredClone(recipe), name: name() };
 }
 
-/** Starts from `start`, or from the board on the table. `currency` goes with the board when it is used. */
-export function Studio({ start, currency, onClose }: { start?: BoardRecipe; currency?: Currency; onClose: () => void }) {
+/** Starts from `start`, or from the board on the table. `rules` go with the board when it is used. `build`: the own published one that is being changed. `fresh`: this board is nowhere else yet. */
+export function Studio({ start, fresh, onClose, ...given }: { start?: BoardRecipe; rules?: Partial<GameSettings>; build?: string; fresh?: boolean; onClose: () => void }) {
   const L = useL();
   const T = useT();
   const isHost = useIsHost();
@@ -47,8 +47,9 @@ export function Studio({ start, currency, onClose }: { start?: BoardRecipe; curr
   const [boardId] = useState(uid);
   const [history, setHistory] = useState<History>(() => ({ past: [], now: own(start ?? room.recipe), future: [], at: 0 }));
   const draft = history.now;
-  const [row, setRow] = useState(room.settings.row);
-  const [saved, setSaved] = useState({ draft, row });
+  const [{ rules, build }, setGiven] = useState(given); // they change with the board: an unfinished one has its own
+  const [row, setRow] = useState(rules?.row ?? room.settings.row);
+  const [saved, setSaved] = useState({ draft: fresh ? null : draft, row });
   const [step, setStep] = useState<Step>(1);
   const [adding, setAdding] = useState<PlaceKind | null>(null); // step 2: choosing from the cards
   const [sel, setSel] = useState<Sel | null>(null);
@@ -72,7 +73,7 @@ export function Studio({ start, currency, onClose }: { start?: BoardRecipe; curr
 
   useEffect(() => {
     if (!dirty || found) return;
-    const timer = setTimeout(() => remember('unfinished', JSON.stringify({ draft, row } satisfies Unfinished)), 300);
+    const timer = setTimeout(() => remember('unfinished', JSON.stringify({ draft, row, rules, build } satisfies Unfinished)), 300);
     return () => clearTimeout(timer);
   }, [draft, row, dirty, found]);
   const settled = () => remember('unfinished', '');
@@ -155,7 +156,7 @@ export function Studio({ start, currency, onClose }: { start?: BoardRecipe; curr
     if (!recipe) toast('Something on this board is not right yet. Check the countries and cards.', 'ამ დაფაზე რაღაც ჯერ არ არის რიგზე. გადაამოწმე ქვეყნები და ბარათები.');
     return recipe;
   };
-  const settings = () => ({ ...(useStore.getState().room?.settings ?? room.settings), row, ...(currency && { currency }) });
+  const settings = () => ({ ...(useStore.getState().room?.settings ?? room.settings), ...rules, row });
   /** Keeps the board as a template. False when that did not work. */
   const save = (recipe = ready()) => {
     if (!recipe) return false;
@@ -185,10 +186,17 @@ export function Studio({ start, currency, onClose }: { start?: BoardRecipe; curr
     if (!recipe) return;
     if (dirty) save(recipe);
     send({ t: 'recipe', recipe });
-    send({ t: 'settings', patch: { row, ...(currency && { currency }) } });
+    send({ t: 'settings', patch: { ...rules, row } });
     settled();
     onClose();
     toast('This is the board of your room now.', 'ოთახში ახლა ეს დაფა დევს.');
+  };
+  const publish = () => {
+    const recipe = ready();
+    if (!recipe) return;
+    if (dirty) save(recipe);
+    settled();
+    openModal({ kind: 'publish', build: { recipe, settings: settings() }, replaces: build });
   };
 
   const noun = nounOf(draft.groups);
@@ -232,7 +240,7 @@ export function Studio({ start, currency, onClose }: { start?: BoardRecipe; curr
               <div className="st-sheet on-paper"><div className="st-scroll">
                 <FinishStep
                   desk={desk} onRow={setRow} blocked={blocked} saved={kept} taken={known}
-                  onSave={() => { if (save()) toast('Saved. You find it among the boards.', 'შენახულია. „დაფებში“ დაგხვდება.'); }} onExport={exportFile} onImport={importFile}
+                  onSave={() => { if (save()) toast('Saved. You will find it under “Ready boards”.', 'შენახულია. „მზა დაფებში“ დაგხვდება.'); }} onExport={exportFile} onImport={importFile} onPublish={publish}
                 />
               </div></div>
             )}
@@ -268,7 +276,7 @@ export function Studio({ start, currency, onClose }: { start?: BoardRecipe; curr
       {found && (
         <Ask text={L(`“${T(found.draft.name)}” was not saved last time. Carry on with it?`, `ბოლოს „${T(found.draft.name)}“ არ შეინახე. გავაგრძელოთ?`)}>
           <Button kind="dark" onClick={() => { settled(); setFound(null); }}>{L('No, delete it', 'არა, წაშალე')}</Button>
-          <Button onClick={() => { setHistory({ past: [], now: found.draft, future: [], at: 0 }); setRow(found.row); setFound(null); }}>{L('Carry on', 'გავაგრძელოთ')}</Button>
+          <Button onClick={() => { setHistory({ past: [], now: found.draft, future: [], at: 0 }); setRow(found.row); setGiven({ rules: found.rules, build: found.build }); setFound(null); }}>{L('Carry on', 'გავაგრძელოთ')}</Button>
         </Ask>
       )}
       {waiting && (

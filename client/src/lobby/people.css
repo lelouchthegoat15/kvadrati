@@ -147,6 +147,15 @@ button.pp-row:hover > .pp-label { background: linear-gradient(#dfe1d4, #c0c8c0);
 .pp-write .ui-icon-btn { width: 42px; height: 42px; border: 1px solid transparent; border-image: var(--m-off); border-image-width: 12px; color: var(--light); }
 .pp-write .ui-icon-btn:hover { background: none; filter: brightness(1.35); }
 .pp-write .ui-icon-btn.on { border-image-source: url(../ui/skin/on.webp); color: #2a1700; filter: drop-shadow(0 0 7px rgb(255 176 32 / 0.45)); }
+/* beside the board: the face next to the name and the words below both, over the whole width */
+@media (min-width: 1081px) {
+  .pp-chat { padding-inline: 8px; }
+  .pp-msg { max-width: 96%; padding-left: 0; }
+  .pp-msg > b { padding: 3px 0 4px 36px; line-height: 24px; }
+  .pp-write { gap: 3px; }
+  .pp-write .ui-icon-btn { width: 36px; }
+  .pp-write .ui-input { padding-inline: 7px; font-stretch: 84%; }
+}
 .pp-seat { flex: none; padding: 9px 8px 6px; border-top: 1px solid rgb(150 205 220 / 0.18); text-align: center; font-size: 15px; color: var(--light-2); }
 
 /* The column can be narrow on any screen, so the room of the list counts, not the window. Many players stand two by two if both fit. */
@@ -154,6 +163,9 @@ button.pp-row:hover > .pp-label { background: linear-gradient(#dfe1d4, #c0c8c0);
   .pp-row { --till: 82px; gap: 6px; }
   .pp-label { padding: 0 6px 1px 9px; gap: 4px; }
   .pp-name { font-size: 14px; }
+  .pp-you { padding: 0 4px; }
+  .pp-mark { gap: 2px; }
+  .pp-mark svg { width: 15px; height: 15px; }
   .pp-till { padding-right: 8px; }
 }
 @container foot (max-width: 326px) { .pp-foot svg { display: none; } }

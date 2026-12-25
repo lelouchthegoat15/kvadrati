@@ -28,7 +28,7 @@ export function AuctionPanel({ game, auction }: { game: Game; auction: Auction }
   return (
     <section className={`bd-auction ${last ? 'last' : ''} ${small ? 'small' : ''}`} style={{ '--g': tile.kind === 'property' ? game.board.groups[tile.group].color : '#93a5a8' } as CSSProperties}>
       {/* on the dark board the lot itself stays lit */}
-      <style>{`.bd-tile[data-tile="${auction.tile}"] { z-index: 3; }`}</style>
+      <style>{`.bd-grid > .bd-tile[data-tile="${auction.tile}"] { z-index: 63; }`}</style>
       <i className="pa-stage" aria-hidden />
       <h3 className="pa-evening">{L('Auction', 'აუქციონი')}</h3>
       <button type="button" className="bd-lot" onClick={() => openTile(auction.tile)}>

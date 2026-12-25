@@ -1,5 +1,5 @@
 // The winner's evening: the block from the home page, the winner's name on its roof, everybody in the yard.
-import { ChartLine, Eye, Home, Link, MessageCircle, RotateCcw, Share2 } from 'lucide-react';
+import { ChartLine, Eye, Heart, Home, Link, MessageCircle, RotateCcw, Share2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { netWorth } from '../../../shared/queries.ts';
@@ -7,7 +7,7 @@ import { PLAYER_COLORS, type Game, type PlayerStats } from '../../../shared/type
 import { cueOf, CUES, Scene, type Finale } from '../home/Scene.tsx';
 import { LangSwitch } from '../lobby/BrandBar.tsx';
 import { copy } from '../lobby/SharePanel.tsx';
-import { go, openModal, send, serverNow, useGame, useIsHost, useL, useMoney, useName, useStore } from '../store.ts';
+import { go, openModal, pick, send, serverNow, useGame, useIsHost, useL, useMoney, useName, useStore } from '../store.ts';
 import { Bulbs } from '../ui/Bulbs.tsx';
 import { Badge, Button } from '../ui/index.tsx';
 import { SoundControl } from '../ui/SoundControl.tsx';
@@ -28,6 +28,7 @@ export function GameOver({ onPeek }: { onPeek: () => void }) {
   const [cheer, setCheer] = useState<number | null>(null);
   const [sheet, setSheet] = useState<'list' | 'slip'>('list'); // phones show one of the two
   const [sharing, setSharing] = useState(false);
+  const [liked, setLiked] = useState(false);
   const list = game ? ranking(game) : [];
   const winner = list[0]?.place === 1 ? list[0] : undefined;
   const key = `${game?.state.startedAt}`;
@@ -104,7 +105,7 @@ export function GameOver({ onPeek }: { onPeek: () => void }) {
       <section className="ov-side m-night">
         <div className="ov-roll">
           <div className="ov-slip">
-            <p className="num">{L(`${playTime(game, L)}, ${state.round} rounds`, `${playTime(game, L)}, ${state.round} წრე`)}</p>
+            <p className="num">{L(`${playTime(game, L)}, ${state.round} ${state.round === 1 ? 'round' : 'rounds'}`, `${playTime(game, L)}, ${state.round} წრე`)}</p>
             <Awards game={game} />
           </div>
         </div>
@@ -112,6 +113,11 @@ export function GameOver({ onPeek }: { onPeek: () => void }) {
           {shares.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noreferrer" aria-label={name} title={name}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={LOGOS[name]} /></svg></a>)}
           <button type="button" aria-label={L('Copy link', 'ბმულის კოპირება')} title={L('Copy link', 'ბმულის კოპირება')} onClick={() => copy(url)}><Link /></button>
         </div>}
+        {room.build && room.build.by.id !== me && (
+          <Button kind={liked ? 'danger' : 'dark'} className="ov-like" aria-pressed={liked} onClick={() => { setLiked(!liked); send({ t: 'like', id: room.build!.id, on: !liked }); }}>
+            <Heart />{liked ? L('You like it', 'მოგეწონა') : L(`Did you like “${pick(room.build.name, 'en')}”?`, `მოგეწონა „${pick(room.build.name, 'ka')}“?`)}
+          </Button>
+        )}
         <div className="ov-more">
           <Button kind="dark" onClick={() => openModal({ kind: 'stats' })}><ChartLine />{L('Statistics', 'სტატისტიკა')}</Button>
           <Button kind="dark" aria-expanded={sharing} onClick={() => setSharing(!sharing)}><Share2 />{L('Share', 'გაზიარება')}</Button>

@@ -20,7 +20,7 @@ export function playTime(game: Game, L: (en: string, ka: string) => string) {
 }
 
 /** How long somebody who went bankrupt was in the game. */
-export const stayed = (p: PlayerState, L: (en: string, ka: string) => string) => (p.out ? L(`${p.outRound} rounds`, `${p.outRound} წრე`) : null);
+export const stayed = (p: PlayerState, L: (en: string, ka: string) => string) => (p.out ? L(`${p.outRound} ${p.outRound === 1 ? 'round' : 'rounds'}`, `${p.outRound} წრე`) : null);
 
 /** Right column while the board is looked at after the game. The places are in the list of players above. */
 export function StatsPanel(_: object) {

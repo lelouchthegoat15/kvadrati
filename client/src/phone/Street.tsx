@@ -2,12 +2,17 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { Game } from '../../../shared/types.ts';
 import { measures, TileView, useFaces } from '../board/BoardGrid.tsx';
+import { pack } from '../board/crowd.ts';
+import { depthOf } from '../board/geometry.ts';
 import { planWalk } from '../board/walk.ts';
 import { openTile, useStore } from '../store.ts';
 import { Badge, calm } from '../ui/Badge.tsx';
 
 const REPEAT = 8; // squares shown again at both ends, so that the strip has no beginning and no end
 const GLIDE = 460; // ms to somebody else, when the turn passes on
+
+/** On the pavement in front of a card, no wider than the card; in tile widths from its upper left corner. */
+const pavement = (width: number, count: number) => { const deep = count > 2 ? 0.56 : 0.46; return pack({ x: 0.03, y: 2.19 - deep, w: width - 0.06, h: deep }, count, 0.4); };
 
 export function Street({ game }: { game: Game }) {
   const { board, state } = game, n = board.tiles.length;
@@ -67,10 +72,13 @@ export function Street({ game }: { game: Game }) {
         {Array.from({ length: n + 2 * REPEAT }, (_, k) => {
           const index = (k - REPEAT + n) % n, square = board.tiles[index];
           const guests = state.order.map((id) => state.players[id]).filter((p) => !p.out && where(p.id) === index && p !== runs);
+          const { size, spots } = guests.length ? pavement(index % (board.side + 1) ? 1 : depthOf(board.side), guests.length) : { size: 0, spots: [] };
           return (
             <div key={k} className={`ph-card ${index === here && !runs ? 'here' : ''}`} inert={k < REPEAT || k >= n + REPEAT}>
               <TileView tile={square} side={board.side} strip="top" {...face(square)} selected={tile === index} enough={0.23} onTile={openTile} />
-              {guests.length > 0 && <span className="ph-guests" style={{ '--c': guests.length } as CSSProperties}>{guests.map((p) => <Badge key={p.id} token={p.token} color={p.color} size="var(--face)" mood={mood[p.id]} alive={p.id === state.turn} />)}</span>}
+              {guests.map((p, i) => (
+                <span key={p.id} className="ph-guest" style={{ '--x': spots[i].x, '--y': spots[i].y, '--ball': size } as CSSProperties}><Badge token={p.token} color={p.color} size="100%" mood={mood[p.id]} alive={p.id === state.turn} /></span>
+              ))}
             </div>
           );
         })}

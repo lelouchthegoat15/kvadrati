@@ -134,7 +134,8 @@ export function PlacePicker({ desk, kind }: { desk: Desk; kind: PlaceKind }) {
   const most = kind === 'tax' ? MAX_TAXES : MAX_PLACES;
   const full = here.length >= most ? L('That is the most. Take one off to add another.', 'მეტი აღარ ეტევა. ახლის დასამატებლად ერთი მოხსენი.') : undefined;
   const change = (next: unknown[]) => desk.edit((d) => makeRoom({ ...d, [key]: next }));
-  const list = [...first, ...here, ...(ready as typeof here)].filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i && matches(query, p.name));
+  const own = first.length + here.length; // of those that are ready, only one of each name: "წყალი" is in two sets
+  const list = [...first, ...here, ...(ready as typeof here)].filter((p, i, all) => all.findIndex((x) => x.id === p.id || (i >= own && T(x.name) === T(p.name))) === i && matches(query, p.name));
   return (
     <>
       <Head

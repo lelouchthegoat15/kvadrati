@@ -48,9 +48,8 @@
 .dl-card.on { z-index: 2; translate: 0 -8px; }
 .dl-card.on > .bd-tile { box-shadow: 0 0 0 3px var(--lamp), 0 0 26px 3px rgb(255 176 32 / 0.6), 0 14px 18px -4px rgb(0 0 0 / 0.75); }
 .dl-card > .bd-tile:active { filter: brightness(0.86); }
-/* hangs on the closed shutter */
-.dl-card > em { position: absolute; z-index: 4; left: 50%; top: calc(var(--u) * 0.4); translate: -50% -50%; padding: 1px 6px 2px; border-radius: 3px; background: #c13418; color: #fff; font-size: max(12.5px, calc(var(--u) * 0.145)); font-style: normal; font-weight: 700; font-stretch: 76%; line-height: 1.2; box-shadow: 0 1px 3px rgb(0 0 0 / 0.7); pointer-events: none; }
-.dl-card > em.property { top: 0; }
+/* hangs from the sign with the shutter */
+.dl-card > em { position: absolute; z-index: 4; left: 50%; bottom: calc(var(--u) * 1.43); translate: -50% 50%; padding: 1px 6px 2px; border-radius: 3px; background: #c13418; color: #fff; font-size: max(12.5px, calc(var(--u) * 0.145)); font-style: normal; font-weight: 700; font-stretch: 76%; line-height: 1.2; box-shadow: 0 1px 3px rgb(0 0 0 / 0.7); pointer-events: none; }
 .tiny .dl-card > em { display: none; }
 .dl-tick, .dl-last { position: absolute; z-index: 5; display: grid; place-items: center; width: clamp(22px, calc(var(--u) * 0.3), 28px); aspect-ratio: 1; border-radius: 50%; pointer-events: none; }
 .dl-tick { top: -10px; right: -7px; background: linear-gradient(#ffd766, #ffab1a); color: #2a1700; box-shadow: 0 0 0 2px #2a1700, 0 3px 6px rgb(0 0 0 / 0.6); animation: dl-pop 0.24s var(--ease); }
@@ -64,6 +63,7 @@
 .dl-held { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--cream-2); font-size: 14.5px; line-height: 1.25; text-shadow: 0 1px 2px rgb(0 0 0 / 0.9); }
 .dl-held > span { width: 26px; height: 26px; overflow: hidden; border-radius: 50%; box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.7); filter: brightness(0.62) saturate(0.75); }
 .dl-held > span .ui-img { width: 100%; height: 100%; }
+.dl-held > span .ui-img.emoji { font-size: 1.15em; }
 .dl-held > span:last-of-type { margin-right: 6px; }
 
 /* ---------- the money counter ---------- */
@@ -112,7 +112,7 @@
   background: radial-gradient(ellipse at 34% 26%, #fff 0 9%, transparent 24%), radial-gradient(ellipse at 50% 58%, #f4ffb0 0, #dcf66e 52%, #7fa50f 86%, #4c6a05); box-shadow: 0 0 0 0.6px rgb(40 60 0 / 0.55);
   transform: translateX(calc(var(--lean) * 3.55 * var(--l))); transition: transform 0.55s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
-.dl-level > b { position: absolute; top: 50%; translate: 0 -50%; font-size: 23px; font-weight: 760; font-stretch: 84%; line-height: 1; }
+.dl-level > b { position: absolute; top: 50%; translate: 0 -50%; white-space: nowrap; font-size: 23px; font-weight: 760; font-stretch: 84%; line-height: 1; }
 .dl-level > b:first-child { right: calc(100% + 18px); }
 .dl-level > b:last-child { left: calc(100% + 18px); }
 .dl-verdict { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; min-height: 40px; font-size: 19px; font-weight: 700; line-height: 1.25; }

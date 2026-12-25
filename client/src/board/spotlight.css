@@ -1,0 +1,87 @@
+/* A player in the players panel is looked at (Spotlight.tsx). The board: only what is theirs keeps its light, and more of it. */
+.bd-tile, .bd-glow > i, .bd-piece { transition: filter 0.16s, opacity 0.16s; }
+.spotting > .bd-tile { filter: brightness(0.3) saturate(0.45); }
+.spotting > .bd-tile.theirs {
+  z-index: 3; filter: brightness(1.12); animation: sp-on 0.34s linear both;
+  box-shadow: 0 0 0 max(2px, calc(var(--u) * 0.045)) var(--o), 0 0 calc(var(--u) * 0.5) calc(var(--u) * 0.1) color-mix(in srgb, var(--o) 80%, transparent);
+}
+.spotting > .bd-tile.theirs.shut { filter: brightness(0.8); } /* in pawn: theirs, but dark */
+.spotting .bd-glow > i:not(.theirs) { opacity: 0; }
+.bd-piece.dim { filter: brightness(0.35) saturate(0.5); }
+@keyframes sp-on { 0%, 22%, 44% { filter: brightness(0.35) saturate(0.6); } 14%, 34% { filter: brightness(1.5); } 60% { filter: brightness(1.45); } }
+
+/* The courtyard: the skyline. Everything is measured in --w, the width of a tower (its measures: tools/art/finish-skyline.py).
+   --most: storeys of the richest. The more towers, the narrower they are, and the higher they may be. */
+.bd-yard { transition: opacity 0.14s; }
+.sp-view {
+  --most: round(clamp(10, 1.55 * var(--count), 18), 1); --w: min(58cqb / (1.12 + var(--most) * 0.2278), 80cqi / var(--count));
+  position: absolute; inset: 0; z-index: 6; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: calc(70cqmin / var(--side)) clamp(14px, 5.5cqi, 64px) calc(60cqmin / var(--side)); pointer-events: none;
+  background: radial-gradient(70cqi 34cqb at 50% 82%, color-mix(in srgb, var(--c) 34%, transparent), transparent), linear-gradient(rgb(2 9 16 / 0.94), rgb(6 24 36 / 0.93) 55%, rgb(20 40 52 / 0.92) 80%, rgb(3 11 17 / 0.95) 81%); animation: sp-dusk 0.18s;
+}
+@keyframes sp-dusk { from { opacity: 0; } }
+.sp-view > header { display: flex; align-items: center; gap: clamp(8px, 1.6cqi, 18px); min-width: 0; text-align: left; }
+.sp-face { flex: none; width: clamp(38px, 11cqb, 78px); aspect-ratio: 1; filter: drop-shadow(0 0 calc(var(--w) * 0.16) var(--c)); }
+.sp-view > header > div { min-width: 0; margin-right: auto; }
+.sp-view h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(18px, 4.4cqb, 32px); font-weight: 800; font-stretch: 88%; line-height: 1.25; }
+.sp-view > header p { display: flex; align-items: center; gap: 0.35em; color: var(--light-2); font-size: clamp(14px, 2.7cqb, 19px); font-weight: 600; line-height: 1.3; white-space: nowrap; }
+.sp-view > header p.first { color: var(--lamp); text-shadow: 0 0 12px rgb(255 170 30 / 0.6); }
+.sp-view > header p > svg { width: 1.15em; height: 1.15em; }
+.sp-sum { flex: none; padding: clamp(5px, 1.3cqb, 10px) clamp(8px, 1.4cqi, 16px); }
+.sp-sum > svg { display: block; width: auto; height: clamp(20px, 5.4cqb, 38px); }
+
+.sp-sky { display: flex; align-items: flex-end; justify-content: space-evenly; min-height: 0; margin: 0; padding: 0; list-style: none; }
+.sp-sky > li { flex: none; display: grid; justify-items: center; width: var(--w); }
+.sp-top { position: relative; z-index: 1; width: calc(var(--w) * 0.42); aspect-ratio: 1; margin-bottom: calc(var(--w) * -0.2); filter: brightness(0.55) saturate(0.7); transition: filter 0.16s; }
+.sp-top > svg { position: absolute; z-index: 1; left: 50%; bottom: 100%; width: 62%; height: auto; translate: -50% 12%; color: var(--lamp); filter: drop-shadow(0 0 6px rgb(255 170 30 / 0.9)); }
+/* The block from below, its top storey with the roof from above: they meet at a whole number of storeys. More than eleven need the block twice, the upper one hides its door behind the lower one. */
+.sp-tower { --k: max(1, round(var(--share) * var(--most), 1)); position: relative; width: var(--w); height: calc(var(--w) * (0.5985 + (var(--k) - 1) * 0.2278)); animation: sp-rise 0.34s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@keyframes sp-rise { from { height: calc(var(--w) * 0.5985); } }
+.sp-tower > i, .sp-tower > i::after {
+  --look: var(--cap) 0 0 / 100% auto no-repeat border-box border-box, var(--body) left 0 bottom 0 / 100% auto no-repeat border-box content-box, var(--body) left 0 bottom calc(var(--w) * 2.0502) / 100% auto no-repeat border-box content-box;
+  position: absolute; inset: 0; padding-top: calc(var(--w) * 0.3977);
+}
+.sp-tower > i { --cap: url(./skin/sky-cap.webp); --body: url(./skin/sky-body.webp); background: var(--look); transition: opacity 0.16s, filter 0.16s; }
+.sp-tower > i:first-child { filter: brightness(0.36) saturate(0.6); }
+.sp-tower > i:first-child::after { content: ''; background: color-mix(in oklab, var(--c) 62%, #fff); mix-blend-mode: multiply; -webkit-mask: var(--look); mask: var(--look); }
+.sp-tower > i:last-child { --cap: url(./skin/sky-cap-on.webp); --body: url(./skin/sky-body-on.webp); opacity: 0.07; }
+.sp-sky b { padding: calc(var(--w) * 0.06) 0 0; color: var(--light-2); font-size: clamp(13px, var(--w) * 0.17, 19px); font-weight: 700; font-stretch: 84%; line-height: 1.3; white-space: nowrap; opacity: 0.75; }
+.sp-sky > .on .sp-top { filter: drop-shadow(0 0 calc(var(--w) * 0.12) var(--c)); }
+.sp-sky > .on .sp-tower { filter: drop-shadow(0 0 calc(var(--w) * 0.14) color-mix(in srgb, var(--c) 85%, transparent)); }
+.sp-sky > .on .sp-tower > i:first-child { filter: brightness(0.95) saturate(1.15); }
+.sp-sky > .on .sp-tower > i:last-child { opacity: 1; animation: sp-windows 0.3s linear; }
+@keyframes sp-windows { 0%, 30%, 52% { opacity: 0.1; } 18%, 42% { opacity: 0.8; } }
+.sp-sky > .on b { color: #fff6df; opacity: 1; text-shadow: 0 0 10px var(--c); }
+
+.sp-view > footer { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px clamp(14px, 2.6cqi, 30px); padding-top: clamp(8px, 2.6cqb, 20px); }
+.sp-view > footer > p { display: flex; align-items: center; gap: 0.4em; color: var(--light-2); font-size: clamp(14px, 2.6cqb, 18px); white-space: nowrap; }
+.sp-view > footer > p > b { color: var(--light); font-weight: 750; }
+.sp-view > footer > p > svg { width: 1.2em; height: 1.2em; }
+.sp-view > footer > ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px clamp(5px, 1cqi, 12px); margin: 0; padding: 0; list-style: none; }
+.sp-view > footer li { display: grid; justify-items: center; gap: 4px; }
+.sp-view > footer li > span { --size: clamp(22px, 5.2cqb, 38px); width: var(--size); height: var(--size); overflow: hidden; border-radius: 50%; font-size: calc(var(--size) * 0.7); background: linear-gradient(150deg, #a9def2, #4b9cc8); box-shadow: 0 0 0 2px rgb(190 215 222 / 0.55), 0 3px 6px rgb(0 5 9 / 0.7); }
+.sp-view > footer li .ui-img { width: 100%; height: 100%; }
+.sp-view > footer li > i { display: flex; gap: 3px; }
+.sp-view > footer li > i > i { width: 7px; height: 5px; border-radius: 1px; background: rgb(150 205 220 / 0.25); }
+.sp-view > footer li > i > .on { background: #cfe2e4; }
+.sp-view > footer .full > span { box-shadow: 0 0 0 2.5px var(--lamp), 0 0 14px 1px rgb(255 178 44 / 0.75); }
+.sp-view > footer .full > i > .on { background: var(--lamp); box-shadow: 0 0 5px rgb(255 170 30 / 0.8); }
+
+/* A small board, as on a phone: the same in short. Which sets they have is on the board. */
+@container ring (max-height: 560px) {
+  .sp-view { --most: round(clamp(10, 2.7 * var(--count), 20), 1); --w: min(57cqb / (1.12 + var(--most) * 0.2278), 86cqi / var(--count)); padding: 13px 10px 20px; }
+  .sp-view > header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 8px; }
+  .sp-view > header > div { display: contents; }
+  .sp-face { grid-row: span 2; }
+  .sp-view h3 { line-height: 1.35; }
+  .sp-view > header p { grid-area: 2 / 2 / 3 / 4; }
+  .sp-sum { grid-area: 1 / 3; padding: 4px 6px; }
+  .sp-sum > svg { height: 17px; }
+  .sp-view > footer { padding-top: 5px; }
+  .sp-view > footer svg, .sp-view > footer > ul, .sp-sky > li:not(.on) > b { display: none; }
+  .sp-sky b { padding-top: 2px; font-size: 14px; }
+  .sp-sky > li:not(.on) { padding-bottom: calc(2px + 14px * 1.3); }
+}
+
+/* With the sheet about the player open only the squares are lit. */
+body:has(> .pp-card) .sp-view { display: none; }
+body:not(:has(> .pp-card)) .bd-yard:has(~ .sp-view) { opacity: 0; }

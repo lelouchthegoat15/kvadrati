@@ -1,15 +1,18 @@
 // Where things are on the board. Everything is measured in units of one tile's width.
 
-export const GAP = 0.05;
+export const GAP = 0.04;
 /** The kerb that holds the ring together, with the joint behind it. */
-export const KERB = 0.15;
+export const KERB = 0.1;
 /** Depth of the tiles (and size of the corners). Crowded boards get deeper tiles, so names keep their room. */
 export const depthOf = (side: number) => 1.72 + Math.max(0, side - 9) * 0.05;
-/** The whole board in tile widths. */
-export const spanOf = (side: number) => side + 2 * depthOf(side) + (side + 1) * GAP + 2 * KERB;
+/** The whole board in tile widths: its height. With `wide`: its width. */
+export const spanOf = (side: number, wide = 1) => side * wide + 2 * depthOf(side) + (side + 1) * GAP + 2 * KERB;
+/** A board that is wider than high has wider squares in its upper and lower row, this many tile widths each; everything else stays as it is. */
+export const wideOf = (side: number, width: number, height: number) => Math.max(1, 1 + ((width / height - 1) * spanOf(side)) / side);
 
 /** Grid position (1-based). Payday is top-left; play runs clockwise: right, down, left, up. */
-export function tileCell(side: number, index: number): { row: number; col: number; edge: 'left' | 'top' | 'right' | 'bottom' | 'corner' } {
+export type Edge = 'left' | 'top' | 'right' | 'bottom' | 'corner';
+export function tileCell(side: number, index: number): { row: number; col: number; edge: Edge } {
   const n = side + 1;
   const leg = Math.floor(index / n);
   const step = index % n;
@@ -22,58 +25,19 @@ export function tileCell(side: number, index: number): { row: number; col: numbe
 
 export interface Box { x: number; y: number; w: number; h: number }
 
-export function tileBox(side: number, index: number): Box {
+export function tileBox(side: number, index: number, wide = 1): Box {
   const { row, col } = tileCell(side, index);
   const depth = depthOf(side);
-  const start = (n: number) => KERB + (n === 1 ? 0 : depth + GAP + (n - 2) * (1 + GAP));
-  const size = (n: number) => (n === 1 || n === side + 2 ? depth : 1);
-  return { x: start(col), y: start(row), w: size(col), h: size(row) };
+  const start = (n: number, each: number) => KERB + (n === 1 ? 0 : depth + GAP + (n - 2) * (each + GAP));
+  const size = (n: number, each: number) => (n === 1 || n === side + 2 ? depth : each);
+  return { x: start(col, wide), y: start(row, 1), w: size(col, wide), h: size(row, 1) };
 }
 
-/** The round picture of a city with its rim. Its centre is on the inner edge of the ring. */
-export const COIN = 0.62;
+/** The round picture of what can be bought, with its rim. Its centre is on the inner edge of the ring. */
+export const COIN = 0.54;
 /** Depth of the picture on all other tiles, with its margins. */
-export const WINDOW = 0.66;
-/** Up to this width (px) a board has pictures only (board.css), and people stand on the pavement in front of them. */
+export const WINDOW = 0.62;
+/** Up to this height (px) a board has pictures only (board.css). */
 export const SMALL = 560;
 /** Share of the lift corner that belongs to the people on the stairs. */
-export const STAIRS = 0.3;
-
-/** The part of a tile where pieces stand: at its inner edge while there is room, otherwise all over it. */
-export function standingBox(side: number, index: number, count: number, liftCorner: number, stuck: boolean, coin: boolean): Box {
-  const box = tileBox(side, index);
-  if (index === liftCorner) {
-    const strip = box.h * STAIRS;
-    // The cabin is on the left, its name on the right; the stairs have their name on the left.
-    if (stuck) return { x: box.x, y: box.y + strip, w: count > 2 ? box.w : box.w * 0.54, h: box.h - strip };
-    return count > 2 ? { ...box, h: strip } : { ...box, x: box.x + box.w * 0.44, w: box.w * 0.56, h: strip };
-  }
-  const { edge } = tileCell(side, index);
-  if (edge === 'corner') return { ...box, h: box.h * 0.6 }; // the name stays readable
-  if (count > 3) return box;
-  const deep = 0.86, out = coin ? deep / 2 : 0.22;
-  if (edge === 'top') return { ...box, y: box.y + box.h - deep + out, h: deep };
-  if (edge === 'bottom') return { ...box, y: box.y - out, h: deep };
-  if (edge === 'left') return { ...box, x: box.x + box.w - deep + out, w: deep };
-  return { ...box, x: box.x - out, w: deep };
-}
-
-/** Fits `count` equal squares into a box, as large as possible. Returns their centres. */
-export function spread(box: Box, count: number) {
-  let best = { size: 0, cols: 1 };
-  for (let cols = 1; cols <= count; cols++) {
-    const size = Math.min((box.w * 0.94) / cols, (box.h * 0.94) / Math.ceil(count / cols), 0.56);
-    if (size > best.size + 0.001) best = { size, cols };
-  }
-  const { size, cols } = best;
-  const rows = Math.ceil(count / cols);
-  const spots = Array.from({ length: count }, (_, i) => {
-    const row = Math.floor(i / cols);
-    const inRow = row === rows - 1 ? count - row * cols : cols;
-    return {
-      x: box.x + box.w / 2 + ((i % cols) - (inRow - 1) / 2) * size,
-      y: box.y + box.h / 2 + (row - (rows - 1) / 2) * size,
-    };
-  });
-  return { size, spots };
-}
+export const STAIRS = 0.29;

@@ -3,15 +3,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { RoomSummary } from '../../../shared/protocol.ts';
 import { DEFAULT_SETTINGS } from '../../../shared/types.ts';
 import { sfx } from '../audio.ts';
+import { Best } from '../builds/Best.tsx';
 import { LangSwitch } from '../lobby/BrandBar.tsx';
 import { HOUSE_RULES } from '../lobby/SettingsPanel.tsx';
-import { formatMoney, openModal, save, send, useL, useName, useStore, useT } from '../store.ts';
+import { buildIn, createRoom, formatMoney, openModal, save, send, useL, useName, useStore, useT } from '../store.ts';
 import { Badge, Button, IconButton, Img } from '../ui/index.tsx';
 import { SoundControl } from '../ui/SoundControl.tsx';
 import { Scene } from './Scene.tsx';
 import './home.css';
-
-const createRoom = () => send({ t: 'create' });
 
 /** One screen: the evening scene, the door panel on the left, the letterboxes on the right. On phones both share one sheet. */
 export function Home() {
@@ -34,6 +33,7 @@ export function Home() {
       <nav className="hm-tabs m-night">
         <button type="button" aria-pressed={sheet === 'door'} onClick={() => { sfx('click'); setSheet('door'); }}>{L('Play', 'თამაში')}</button>
         <button type="button" aria-pressed={sheet === 'post'} onClick={() => { sfx('click'); setSheet('post'); }}>{L('Open rooms', 'ღია ოთახები')}{open > 0 && <b className="num">{open}</b>}</button>
+        <button type="button" onClick={() => { sfx('click'); openModal({ kind: 'builds' }); }}>{L('Boards', 'დაფები')}</button>
       </nav>
       <Door />
       <Post onLook={setLook} />
@@ -70,10 +70,16 @@ function Door() {
     else createRoom();
   };
 
+  /** A code, the link to a room, or the link to a published build: that one opens at once. */
+  const type = (text: string) => {
+    const build = buildIn(text);
+    if (build) openModal({ kind: 'builds', id: build });
+    else setCode(codeFrom(text));
+  };
   // A link pasted anywhere on the page is meant for the code field.
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      if (!(e.target instanceof HTMLInputElement)) setCode(codeFrom(e.clipboardData?.getData('text') ?? ''));
+      if (!(e.target instanceof HTMLInputElement) && !useStore.getState().modal) type(e.clipboardData?.getData('text') ?? '');
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
@@ -86,10 +92,10 @@ function Door() {
         <span>{L('Your name', 'შენი სახელი')}</span>
         <input value={name} maxLength={16} autoComplete="nickname" placeholder={L('Write it here', 'აქ ჩაწერე')} onChange={(e) => setName(e.target.value)} />
       </label>
-      <Button size="big" disabled={lost} onClick={createRoom}><Plus />{L('Create a room', 'ოთახის შექმნა')}</Button>
+      <Button size="big" disabled={lost} onClick={() => createRoom()}><Plus />{L('Create a room', 'ოთახის შექმნა')}</Button>
       <form onSubmit={enter}>
         <label htmlFor="hm-code" className={wrong ? 'bad' : ''} role="status">{wrong ? T(wrong) : L('Or join your friends', 'ან შეუერთდი მეგობრებს')}</label>
-        <input id="hm-code" className="m-glass" value={code} inputMode="numeric" autoComplete="off" placeholder={L('Code or link', 'კოდი ან ბმული')} onChange={(e) => setCode(codeFrom(e.target.value))} />
+        <input id="hm-code" className="m-glass" value={code} inputMode="numeric" autoComplete="off" placeholder={L('Code or link', 'კოდი ან ბმული')} onChange={(e) => type(e.target.value)} />
         <button type="submit" className="ui-btn ok" disabled={lost || code.length < 5}>{L('Join', 'შემოდი')}</button>
       </form>
       <Button kind="dark" className="hm-quick" disabled={lost} onClick={quickGame}><Dices />{L('Quick game', 'სწრაფი თამაში')}<span>{L('in an open room', 'ღია ოთახში')}</span></Button>
@@ -151,6 +157,7 @@ function Post({ onLook }: { onLook: (colors: string[] | null) => void }) {
         {playing.length > 0 && <h3>{L('Playing now', 'ახლა თამაშობენ')}</h3>}
         {playing.map((r) => <Box key={r.code} room={r} onLook={onLook} />)}
       </div>
+      <Best />
     </section>
   );
 }

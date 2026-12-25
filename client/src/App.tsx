@@ -40,6 +40,9 @@ export function App() {
 }
 
 const Studio = lazy(() => import('./studio/Studio.tsx').then((m) => ({ default: m.Studio }))); // large, and most people never open it
+const BuildsModal = lazy(() => import('./builds/BuildsModal.tsx').then((m) => ({ default: m.BuildsModal })));
+const PublishModal = lazy(() => import('./builds/PublishModal.tsx').then((m) => ({ default: m.PublishModal })));
+const AiModal = lazy(() => import('./builds/AiModal.tsx').then((m) => ({ default: m.AiModal })));
 const PHONE = matchMedia('(max-width: 1080px)');
 const watchPhone = (tell: () => void) => { PHONE.addEventListener('change', tell); return () => PHONE.removeEventListener('change', tell); };
 
@@ -91,7 +94,10 @@ function Modals() {
     case 'trade': return <TradeModal key={modal.counter?.id ?? modal.to} to={modal.to} counter={modal.counter} onClose={close} />;
     case 'viewTrade': return <ViewTradeModal trade={modal.trade} sure={modal.sure} onClose={close} />;
     case 'maps': return <MapsModal onClose={close} />;
-    case 'studio': return <Suspense><Studio start={modal.recipe} currency={modal.currency} onClose={close} /></Suspense>;
+    case 'studio': return <Suspense><Studio start={modal.recipe} rules={modal.rules} build={modal.build} fresh={modal.fresh} onClose={close} /></Suspense>;
+    case 'builds': return <Suspense><BuildsModal key={modal.id} id={modal.id} wall={modal.wall} last={modal.last} first={modal.sort} onClose={close} /></Suspense>;
+    case 'publish': return <Suspense><PublishModal build={modal.build} replaces={modal.replaces} onTable={modal.onTable} onBack={modal.back && (() => openModal(modal.back!))} onClose={close} /></Suspense>;
+    case 'ai': return <Suspense><AiModal base={modal.base} own={modal.build} wish={modal.wish} made={modal.made} onClose={close} /></Suspense>;
     case 'help': return <HelpModal onClose={close} />;
     case 'stats': return <StatsModal onClose={close} />;
     case 'settings': return <Modal title={<span className="px">{L('Room rules', 'ოთახის წესები')}</span>} onClose={close}><SettingsPanel readOnly /></Modal>;

@@ -1,4 +1,5 @@
 """The lobby: the house of the join form (join.py) seen from its courtyard. One dusk pass with all windows dark, and one light pass per flat.
+The dusk pass is WIDE times as wide as high, for wide boards: its middle is the square that all measures are about.
 KV_JOIN=<folder of join-rooms.py> bash art/bl.sh yard-house.py <out folder> <pixels> <samples> [passes...]   then: python finish-yard.py"""
 import os, sys, math, json, random
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here); own = sys.argv[sys.argv.index('--') + 1:]; out, px, samples, *want = own; os.makedirs(out, exist_ok=True)
@@ -35,8 +36,10 @@ for k in range(10): x = -5.4 + 1.2 * k; g.box('scaffold', (.1, .1, 2.8), (x, .38
 g.build('court')
 rng = random.Random(7); g.push((-88, 0, G)); exec(part('hero.py', '# ---- the city behind', '# ---- sky: dusk', but=[('(58, 7, 13, 9), (84, 8, 15, 13), ', '(70, 3, 6, 8), '), ('.26 if y < 150', '.5 if y < 150'), ('(46, 71, 100,', '(100,')])); g.pop(); exec(part('hero.py', '# ---- sky: dusk', 'FRAME = dict('))
 [lamp('AREA', (x, -.7, ROOF + 1.2), 60, '#ffb23c', 'dusk', 2., (x, -.2, H - 1)) for x in (-3.4, 0, 3.4)]; lamp('SPOT', (-6.45, -3.3, G + 7.6), 2600, '#ffb35c', 'dusk', .3, (-3.2, -.6, 0), spot=150); lamp('AREA', (-9.5, -9.5, H + 3), 560, '#ffb769', 'dusk', 2.2, (-1.5, 0, H * .6)); lamp('AREA', (14, -9, 3), 380, '#6fbcf5', 'dusk', 8, (2, 0, H * .3)); in_group('sky', sky, .36)
-SIDE = 16.4; LOW = -3.85; D = 40; EYE_ = 3.6; cam = camera((0, -D, EYE_), (0, 0, EYE_), 2 * math.degrees(math.atan(SIDE / 2 / D)), shift=(0, (LOW + SIDE / 2 - EYE_) / SIDE)); px = int(px); s.render.resolution_x = s.render.resolution_y = px
+SIDE = 16.4; WIDE = 1.6; LOW = -3.85; D = 40; EYE_ = 3.6; px = int(px)
+def view(k): camera((0, -D, EYE_), (0, 0, EYE_), 2 * math.degrees(math.atan(SIDE * k / 2 / D)), shift=(0, (LOW + SIDE / 2 - EYE_) / (SIDE * k))); s.render.resolution_x, s.render.resolution_y = round(px * k), px; return round(px * k), px
+view(1)
 P = lambda x, y, z: [round(100 * v, 2) for v in project((x, y, z))[:2]]
 json.dump(dict(cells=[P(X0, 0, H), P(X0 + W, 0, 0)], roof=P(0, 0, H + TOP), ground=P(0, 0, G), edges={n: P(*edge[n]) for n in names}), open(f'{out}/house.json', 'w'))
 if want == ['measure']: sys.exit()
-for n in want or ['base', *names]: only(*(('sky', 'city', 'dusk') if n == 'base' else ('p-' + n,))); render(f'{out}/house-{n}', px, px, int(samples), clear=False)
+for n in want or ['base', *names]: only(*(('sky', 'city', 'dusk') if n == 'base' else ('p-' + n,))); render(f'{out}/house-{n}', *view(WIDE if n == 'base' else 1), int(samples), clear=False)

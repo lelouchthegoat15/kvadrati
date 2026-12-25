@@ -1,10 +1,11 @@
 // One store for everything the UI shows, plus the WebSocket connection.
 import { create } from 'zustand';
 import { buildBoard } from '../../shared/board.ts';
+import type { Build, BuildInfo, BuildSort } from '../../shared/builds.ts';
 import { BOT_NAMES } from '../../shared/phrases.ts';
 import type { ClientMsg, ErrorCode, RoomSnapshot, RoomSummary, ServerMsg } from '../../shared/protocol.ts';
 import type {
-  Board, BoardRecipe, CardDef, Currency, DeckId, Game, GameAction, GameState, Lang, LocalText, Trade,
+  Board, BoardRecipe, CardDef, Currency, DeckId, Game, GameAction, GameSettings, GameState, Lang, LocalText, Trade,
 } from '../../shared/types.ts';
 import { feel, pushUpdate, resetPlayback } from './playback.ts';
 import type { Mood } from './ui/faces.ts';
@@ -13,7 +14,10 @@ export type ModalState =
   | { kind: 'trade'; to?: string; counter?: Trade } // counter = answer an existing offer with changes
   | { kind: 'viewTrade'; trade: Trade; sure?: boolean } // a copy, the offer itself may be gone. sure = accepting it needs a second thought
   | { kind: 'maps' }
-  | { kind: 'studio'; recipe?: BoardRecipe; currency?: Currency } // starts from the board on the table, or from this one
+  | { kind: 'studio'; recipe?: BoardRecipe; rules?: Partial<GameSettings>; build?: string; fresh?: boolean } // starts from the board on the table, or from this one. build = the own published one that is being changed. fresh = this board is nowhere else yet
+  | { kind: 'builds'; id?: string; wall?: boolean; last?: string; sort?: BuildSort } // the notice board, or one sheet of it. See BuildsModal
+  | { kind: 'ai'; base?: Build; build?: string; wish?: string; made?: Build } // starts from the board on the table, or from this one. build = as above. wish = the text for the AI has been taken along. made = the AI has answered
+  | { kind: 'publish'; build: Build; replaces?: string; onTable?: boolean; back?: ModalState } // onTable = the board and the rules of this room. back = where one was before
   | { kind: 'settings' } // read-only room rules during the game
   | { kind: 'help' }
   | { kind: 'stats' };
@@ -43,9 +47,14 @@ interface Store {
   fx: Fx;
   modal: ModalState | null;
   tile: number | null; // open title deed
+  spot: string | null; // the player whose property is lit (Spotlight.tsx)
   wide: boolean; // board only
   tab: Tab | null; // phones: the sheet that is open
   toasts: { id: number; text: LocalText }[];
+  shelf: { sort: BuildSort; find: string; total: number; builds: BuildInfo[] } | null; // published builds, as last asked for
+  best: BuildInfo[]; // the most popular ones, for the home page
+  opened: { info: BuildInfo; build: Build } | null;
+  published: BuildInfo | null; // what this player has just put up
 }
 
 // Where the browser forbids storage or it is full, things are remembered until the page is closed.
@@ -55,6 +64,13 @@ export function read(key: string) {
 }
 export function save(key: string, value: string) {
   try { localStorage.setItem(`kv.${key}`, value); memory.delete(key); } catch { memory.set(key, value); }
+}
+
+/** On the way to an AI and back. Phones often load the page anew after a look at another app: then the window is there as it was left. */
+const errand = (): ModalState | null => { try { return JSON.parse(sessionStorage.getItem('kv.ai')!); } catch { return null; } };
+export function keepErrand(modal: ModalState) {
+  try { sessionStorage.setItem('kv.ai', JSON.stringify(modal)); } catch { /* no space for it: then one opens it again */ }
+  return () => sessionStorage.removeItem('kv.ai');
 }
 
 const idleFx: Fx = { dice: { n: 0, d: [3, 5], rolling: false }, pos: {}, walk: null, mood: {}, floats: [], card: null, lit: null };
@@ -69,11 +85,16 @@ export const useStore = create<Store>(() => ({
   room: null,
   board: null,
   fx: idleFx,
-  modal: null,
+  modal: errand(),
   tile: null,
+  spot: null,
   wide: false,
   tab: null,
   toasts: [],
+  shelf: null,
+  best: [],
+  opened: null,
+  published: null,
 }));
 
 const { getState: get, setState: set } = useStore;
@@ -103,10 +124,10 @@ export const formatMoney = (amount: number, currency: Currency) => {
   const sign = amount < 0 ? '−' : '';
   return currency === 'GEL' ? `${sign}${n}₾` : `${sign}$${n}`;
 };
-/** const M = useMoney(); M(1500) -> "$1,500" or "1 500₾" */
-export function useMoney() {
+/** const M = useMoney(); M(1500) -> "$1,500" or "1 500₾". `own`: the currency of something that is not on the table. */
+export function useMoney(own?: Currency) {
   const currency = useStore((s) => s.room?.settings.currency ?? 'USD');
-  return (amount: number) => formatMoney(amount, currency);
+  return (amount: number) => formatMoney(amount, own ?? currency);
 }
 
 // ---------------------------------------------------------------- game helpers
@@ -153,6 +174,7 @@ export function connect() {
   };
   socket.onmessage = (event) => receive(JSON.parse(event.data) as ServerMsg);
   socket.onclose = () => {
+    next = null;
     set({ conn: 'lost' });
     setTimeout(connect, Math.min(8000, 500 * 2 ** retry++));
   };
@@ -162,14 +184,41 @@ export const send = (msg: ClientMsg) => {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(msg));
 };
 export const act = (action: GameAction) => send({ t: 'act', action });
+/** For what must not get lost. False, with a word about it, while the connection is down. */
+export function isOnline() {
+  if (get().conn === 'open') return true;
+  toast('No connection right now. Try again in a moment.', 'კავშირი ახლა არ არის. ცოტა ხანში ისევ სცადე.');
+  return false;
+}
 
 export const codeIn = (path: string) => /^\/(\d{5})\/?$/.exec(path)?.[1];
+
+export const linkTo = (build: string) => `${location.origin}/b/${build}`;
+/** The published build that a link leads to. */
+export const buildIn = (link: string) => /\/b\/([a-z0-9-]+)/.exec(link)?.[1];
 
 /** Asks the server for whatever the address bar points at. */
 function enter() {
   const code = codeIn(get().path);
-  if (code) send({ t: 'join', code });
-  else send({ t: 'rooms' });
+  if (code) return send({ t: 'join', code });
+  const id = buildIn(get().path);
+  if (id) { // it opens above the home page
+    history.replaceState(null, '', `/${location.search}`);
+    set({ path: '/', modal: { kind: 'builds', id } });
+  }
+  send({ t: 'rooms' });
+}
+
+/** The rules of a build. Whether strangers may come in is not one of them: that is up to each room. */
+export const rulesOf = ({ isPrivate, ...rules }: GameSettings) => rules;
+
+let next: ModalState | null = null; // opens as soon as the new room is there
+/** Makes a room, with a published build or with this board in it, and opens something there. */
+export function createRoom(what: { build?: string } | Build | Record<string, never> = {}, open: ModalState | null = null) {
+  if (!isOnline()) return;
+  next = open;
+  set({ modal: null });
+  send({ t: 'create', ...what });
 }
 
 export function go(path: string) {
@@ -201,6 +250,10 @@ const ERRORS: Record<ErrorCode, LocalText> = {
   notSeated: { en: 'Take a seat first', ka: 'ჯერ თამაშში ჩაჯექი' },
   tooFast: { en: 'Slow down a little', ka: 'ცოტა ნელა' },
   illegal: { en: 'That move is not possible now', ka: 'ეს სვლა ახლა შეუძლებელია' },
+  noBuild: { en: 'This build is no longer there', ka: 'ეს დაფა აღარ არსებობს' },
+  noShelf: { en: 'The builds cannot be reached right now. Try again in a minute.', ka: 'დაფებს ახლა ვერ ვუკავშირდებით. ერთ წუთში ისევ სცადე.' },
+  tooBig: { en: 'Too many large pictures. Replace a few with flags or drawings.', ka: 'ატვირთული სურათები ძალიან ბევრია. რამდენიმე მათგანი დროშით ან ნახატით შეცვალე.' },
+  tooMany: { en: 'You have 30 builds here already. Delete one first.', ka: 'უკვე 30 დაფა გაქვს გამოქვეყნებული. ჯერ ერთი წაშალე.' },
 };
 
 function setRoom(room: RoomSnapshot) {
@@ -221,12 +274,19 @@ function receive(msg: ServerMsg) {
     resetPlayback();
     set({ fx: idleFx, tile: null });
     setRoom(msg.room);
+    if (next) set({ modal: next });
+    next = null;
     if (codeIn(get().path) !== msg.room.code) {
       history.pushState(null, '', `/${msg.room.code}${location.search}`);
       set({ path: `/${msg.room.code}` });
     }
   } else if (msg.t === 'patch' && room) {
     if (msg.patch.phase === 'lobby') { resetPlayback(); set({ fx: idleFx, tile: null, modal: null }); }
+    if (msg.patch.phase === 'playing') { // it begins behind whatever is open
+      const kind = get().modal?.kind;
+      if (kind === 'maps' || kind === 'builds') set({ modal: null });
+      else if (kind) toast('The game has started', 'თამაში დაიწყო');
+    }
     setRoom({ ...room, ...msg.patch });
   } else if (msg.t === 'game') {
     pushUpdate(msg.game, msg.events);
@@ -239,11 +299,37 @@ function receive(msg: ServerMsg) {
     set({ room: null, board: null, path: '/', modal: null, tile: null, fx: idleFx });
     history.replaceState(null, '', `/${location.search}`);
     send({ t: 'rooms' });
+  } else if (msg.t === 'builds') {
+    const { sort, find, from, total, builds } = msg;
+    const { shelf } = get();
+    if (!from) set({ shelf: { sort, find, total, builds }, ...(sort === 'top' && !find && { best: builds.slice(0, 3) }) });
+    else if (shelf?.sort === sort && shelf.find === find) { // the next page, which may repeat some if the order has changed since the last one
+      set({ shelf: { sort, find, total, builds: [...shelf.builds.filter((b) => !builds.some((x) => x.id === b.id)), ...builds] } });
+    }
+  } else if (msg.t === 'build') {
+    set({ opened: { info: msg.info, build: msg.build } });
+  } else if (msg.t === 'info') {
+    const { shelf, best, opened } = get();
+    const renew = (list: BuildInfo[]) => list.map((b) => (b.id === msg.info.id ? msg.info : b));
+    set({
+      shelf: shelf && { ...shelf, builds: renew(shelf.builds) },
+      best: renew(best),
+      opened: opened?.info.id === msg.info.id ? { ...opened, info: msg.info } : opened,
+    });
+  } else if (msg.t === 'published') {
+    set({ published: msg.info, opened: null, shelf: null, best: get().best.map((b) => (b.id === msg.info.id ? msg.info : b)) });
+  } else if (msg.t === 'unpublished') {
+    toast('Deleted', 'წაშლილია');
+    set({ opened: null, modal: { kind: 'builds' } });
   } else if (msg.t === 'error') {
+    next = null;
     toast(ERRORS[msg.code].en, ERRORS[msg.code].ka!);
+    if (msg.code === 'noBuild' && get().modal?.kind === 'builds') set({ modal: { kind: 'builds' } });
     if (msg.code === 'noRoom') {
+      const { modal } = get();
       history.replaceState(null, '', `/${location.search}`); // replaced, or the back button would end up here again
       go('/');
+      if (modal?.kind === 'ai') set({ modal }); // the answer of the AI is still to come, and it needs no room
     }
   }
 }

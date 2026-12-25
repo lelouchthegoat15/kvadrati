@@ -7,7 +7,8 @@
 }
 .ph.playing { --rest: 304px; grid-template-rows: auto auto auto minmax(118px, 1fr) var(--bar); }
 .ph > .rm-board { grid-row: 3; display: grid; place-items: center; }
-.ph .bd-view { width: min(100%, 100dvh - var(--rest)); }
+.ph .bd-view { width: min(100%, 100dvh - var(--rest)); height: auto; }
+.ph .bd-view .bd { height: auto; aspect-ratio: 1; }
 .ph > .rm-brand { grid-row: 1; }
 
 /* ---------- players ---------- */
@@ -21,6 +22,7 @@
 .ph-chips.names > button { flex-grow: 0; }
 .ph-chips b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .ph-chips > .now { background: linear-gradient(#ffd97a, #ffb321); color: #2a1700; box-shadow: 0 0 16px -2px rgb(255 176 32 / 0.8); }
+.ph-chips > [aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--c), 0 0 14px -1px var(--c); }
 
 /* ---------- the street ---------- */
 .ph-below { grid-row: 4; display: flex; flex-direction: column; gap: 8px; min-height: 0; margin: 0 -8px; }
@@ -32,20 +34,22 @@
   .ph-below > .bd-story { display: block; }
 }
 .ph-street > div {
-  --u: calc((100cqh - 4px) / 2.2); position: relative; display: flex; align-items: flex-start; gap: calc(var(--u) * 0.06); height: 100%; padding: 2px 50cqw; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; mask: linear-gradient(#000 95%, transparent); /* the glow of the signs ends softly */
+  --u: calc((100cqh - 4px) / 2.34); position: relative; display: flex; align-items: flex-start; gap: calc(var(--u) * 0.06); height: 100%; padding: calc(var(--u) * 0.14 + 2px) 50cqw 2px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; mask: linear-gradient(#000 95%, transparent); /* the glow of the signs ends softly */
 }
 .ph-card { position: relative; flex: none; width: var(--u); height: calc(var(--u) * 1.77); }
 .ph-card:has(> .corner) { width: calc(var(--u) * 1.77); }
 .ph-card > .bd-tile { width: 100%; height: 100%; }
-.ph-card > .bd-tile.k-property { --at: 50% 76%; }
-.ph-card > .bd-tile.k-property > .bd-pic { width: calc(var(--u) * 0.56); margin-bottom: calc(var(--u) * 0.13); } /* the flag is on the card, like every other picture */
-.ph-card > .bd-tile.k-property > .bd-text { padding-bottom: calc(var(--u) * 0.08); }
-.ph-card > .bd-tile .bd-house { width: calc(var(--u) * var(--wide) * 0.7); } /* does not reach the name */
+.ph-card > .sale > .bd-text { position: relative; inset: auto; padding-top: calc(var(--u) * 0.25); } /* below the building, also while there is none: nothing moves when it comes */
+.ph-card > .bd-tile.sale > .bd-pic { width: calc(var(--u) * 0.42); margin-bottom: calc(var(--u) * 0.22); } /* the flag is on the card, like every other picture, and clear of whoever stands below */
+.ph-card > .bd-tile > .bd-house { bottom: calc(100% - var(--u) * 0.25); width: calc(var(--u) * var(--wide) * 0.62); } /* does not reach the name */
+.ph-card > .corner:not(.k-lift) > .bd-text { inset: 57% 0 11%; } /* clear of the hats below */
+.ph-card > .k-holiday > .bd-pic { left: 23%; width: 54%; height: 54%; }
 .ph-card.here { z-index: 2; }
 .ph-card.here > .bd-tile { outline: 3px solid var(--lamp); outline-offset: 0; box-shadow: 0 0 22px 2px rgb(255 176 32 / 0.65); }
-.ph-guests { --face: min(calc(var(--u) * 0.62), calc(var(--u) * 1.5 / var(--c))); position: absolute; z-index: 5; left: 50%; bottom: calc(var(--u) * -0.42); display: flex; translate: -50%; pointer-events: none; filter: drop-shadow(0 2px 3px rgb(0 5 9 / 0.75)); } /* on the pavement in front of it */
-.ph-guests > .ui-badge + .ui-badge { margin-left: calc(var(--face) * -0.28); }
-.ph-runner { --u: calc((100cqh - 4px) / 2.2); position: absolute; z-index: 6; left: 50%; top: calc(var(--u) * 1.34); width: calc(var(--u) * 0.86); height: calc(var(--u) * 0.86); margin-left: calc(var(--u) * -0.43); pointer-events: none; filter: drop-shadow(0 6px 5px rgb(0 5 9 / 0.7)); }
+.ph-guest { --px: calc(var(--u) * var(--ball)); position: absolute; z-index: 5; left: calc(var(--u) * var(--x) - var(--px) / 2); top: calc(var(--u) * var(--y) - var(--px) / 2); width: var(--px); height: var(--px); pointer-events: none; filter: drop-shadow(0 2px 3px rgb(0 5 9 / 0.75)); } /* on the pavement in front of it */
+.ph-guest > .ui-badge { display: block; }
+.ph-guest .ui-toy { left: 0; bottom: 0; width: 100%; height: 100%; }
+.ph-runner { --u: calc((100cqh - 4px) / 2.34); position: absolute; z-index: 6; left: 50%; top: calc(var(--u) * 1.48); width: calc(var(--u) * 0.86); height: calc(var(--u) * 0.86); margin-left: calc(var(--u) * -0.43); pointer-events: none; filter: drop-shadow(0 6px 5px rgb(0 5 9 / 0.7)); }
 .ph-runner[hidden] { display: none; }
 .ph-share { grid-row: 4; align-self: start; }
 

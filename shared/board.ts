@@ -34,18 +34,24 @@ export const buildCostFor = (price: number) => (price < 120 ? 50 : price < 210 ?
 export const cityCount = (recipe: BoardRecipe) => recipe.groups.reduce((n, g) => n + g.cities.length, 0);
 export const contentCount = (recipe: BoardRecipe) => cityCount(recipe) + recipe.airports.length + recipe.companies.length + recipe.taxes.length;
 
+/** How many cities, airports, companies and taxes a board has room for. One square in eight is for cards. */
+export function roomFor(row: number) {
+  const slots = 4 * (row - 2);
+  return slots - Math.max(4, Math.round(slots / 8));
+}
+
 /** Picks `count` evenly spaced items out of `from`. */
 const spread = <T>(from: T[], count: number, offset = 0.5) =>
   Array.from({ length: count }, (_, i) => from[Math.floor(((i + offset) * from.length) / count)]);
 
 /**
- * What of a recipe lies on a board with `row` squares in a row; one square in eight is for cards.
+ * What of a recipe lies on a board with `row` squares in a row.
  * Too much for it: every set keeps its two dearest cities, and what room is left goes to the dearest sets.
  * Only when that is too much as well, fewer airports, companies and taxes, and whole sets stay in the box.
  */
 export function fitRecipe(recipe: BoardRecipe, row: number): BoardRecipe {
   const slots = 4 * (row - 2);
-  const room = slots - Math.max(4, Math.round(slots / 8));
+  const room = roomFor(row);
   if (contentCount(recipe) <= room) return recipe;
   let { airports, companies, taxes } = recipe;
   const left = () => room - airports.length - companies.length - taxes.length;

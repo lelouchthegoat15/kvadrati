@@ -9,7 +9,7 @@
 @keyframes lb-on { from { fill: #0d2733; } }
 @keyframes lb-flicker { 0%, 100% { opacity: 1; } 90% { opacity: 0.05; } 91% { opacity: 1; } 92% { opacity: 0.05; } 97% { opacity: 1; } }
 
-.lb-lang { width: auto; min-width: 36px; padding: 0 8px; font-weight: 700; font-size: 13px; }
+.lb-lang > .ui-img { width: 25px; height: 17px; border-radius: 2px; box-shadow: 0 0 0 1px rgb(1 10 15 / 0.7), 0 2px 4px rgb(1 10 15 / 0.6); }
 
 /* ---------- top bar: the lit sign of the house in small, and one strip with the tools ---------- */
 .lb-brand { --tools: 190px; position: relative; z-index: 1; container-type: inline-size; display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; width: 100%; min-height: 48px; }
@@ -24,7 +24,6 @@
 .lb-rack, .lb-legs { stroke: #071a22; stroke-width: 2.5; fill: none; }
 .lb-tools { flex: none; display: flex; align-items: center; margin-bottom: 4px; padding: 2px 5px; border-radius: 5px; box-shadow: var(--lift); }
 .lb-tools .ui-icon-btn { width: 32px; height: 34px; }
-.lb-tools .lb-lang { width: auto; min-width: 32px; padding: 0 5px; }
 .lb-tools .sc-more.ui-icon-btn { width: 20px; }
 .lb-brand.ask { z-index: 3; }
 .lb-brand.ask > div { position: absolute; inset: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; padding: 12px 14px 14px; border-radius: 5px; box-shadow: var(--shadow); }
@@ -35,21 +34,17 @@
 }
 .lb-unwide.ui-icon-btn { position: fixed; z-index: 40; top: 12px; left: 12px; width: 44px; height: 44px; border: 1px solid transparent; border-image: var(--m-night); box-shadow: var(--shadow); color: var(--light); }
 .lb-unwide.ui-icon-btn:hover { background: none; color: var(--lamp); }
-@media (min-width: 1081px) and (max-width: 1500px) {
-  .lb-brand { --tools: 146px; min-height: 42px; }
-  .lb-tools { padding: 1px 2px; }
-  .lb-tools .ui-icon-btn { width: 26px; height: 34px; }
-  .lb-tools .ui-icon-btn svg { width: 17px; height: 17px; }
-  .lb-tools .lb-lang { min-width: 26px; padding: 0 4px; font-stretch: 78%; }
-  .lb-tools .sc-more.ui-icon-btn { width: 18px; margin-left: -6px; }
-  .lb-tools .sc-more.ui-icon-btn svg { width: 13px; }
+/* beside the board the column is narrow: the sign takes all of it, the tools are below */
+@media (min-width: 1081px) {
+  .lb-brand { --tools: 0px; flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 5px; min-height: 86px; } /* also while it asks: nothing below moves */
+  .lb-home { align-self: flex-start; }
+  .lb-tools { justify-content: space-between; margin: 0; padding: 1px 5px; }
 }
 @media (max-width: 1080px) {
   .lb-brand { --tools: 206px; min-height: 48px; align-items: center; }
   .lb-tools .lb-wide-btn, .lb-legs { display: none; }
   .lb-tools { margin: 0; padding: 0 3px; }
   .lb-tools .ui-icon-btn { width: 44px; height: 44px; }
-  .lb-tools .lb-lang { min-width: 40px; }
   .lb-tools .sc-more.ui-icon-btn { width: 30px; margin-left: -8px; }
   .lb-brand.ask .ui-btn { min-height: 44px; }
 }

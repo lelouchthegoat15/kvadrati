@@ -1,12 +1,13 @@
 // Turns raw socket text into a typed message, or null when it is anything else.
 import type { ClientMsg } from '../shared/protocol.ts';
 import { PLAYER_COLORS, TOKEN_IDS } from '../shared/types.ts';
-import type { BoardRecipe, ColorId, GameAction, TokenId, TradeSide } from '../shared/types.ts';
+import type { BoardRecipe, ColorId, GameAction, GameSettings, TokenId, TradeSide } from '../shared/types.ts';
 import { cleanSettings, cleanString, isObject } from '../shared/validate.ts';
 
 const isIndex = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) < 100;
 const isAmount = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 10_000_000;
 const isId = (x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length <= 80;
+const isBuildId = (x: unknown): x is string => typeof x === 'string' && /^[a-z0-9-]{3,30}$/.test(x);
 
 function side(x: unknown): TradeSide | null {
   if (!isObject(x) || !isAmount(x.cash) || !isAmount(x.freeCards) || !Array.isArray(x.tiles)) return null;
@@ -38,8 +39,20 @@ function cleanAction(x: unknown): GameAction | null {
   }
 }
 
-/** Recipes are passed on as they are: they go through cleanRecipe before use. */
+/** Pictures make a message long, but nobody's board has this many parts. Taken apart, such a text would only fill the memory. */
+const MAX_PARTS = 50_000;
+function isShredded(raw: string) {
+  let parts = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw.charCodeAt(i);
+    if (c === 44 || c === 91 || c === 123) parts++; // , [ {
+  }
+  return parts > MAX_PARTS;
+}
+
+/** Recipes, and the settings of a build, are passed on as they are: they are cleaned before use. */
 export function parseMessage(raw: string): ClientMsg | null {
+  if (isShredded(raw)) return null;
   let x: unknown;
   try {
     x = JSON.parse(raw);
@@ -55,7 +68,7 @@ export function parseMessage(raw: string): ClientMsg | null {
         ? { t: 'hello', secret: x.secret } : null;
     case 'create': {
       const recipe = x.recipe as BoardRecipe | undefined;
-      return { t: 'create', settings: cleanSettings(x.settings), ...(recipe != null && { recipe }) };
+      return { t: 'create', settings: cleanSettings(x.settings), ...(recipe != null && { recipe }), ...(isBuildId(x.build) && { build: x.build }) };
     }
     case 'join':
       return typeof x.code === 'string' ? { t: 'join', code: x.code.slice(0, 10) } : null;
@@ -77,6 +90,16 @@ export function parseMessage(raw: string): ClientMsg | null {
       return typeof x.text === 'string' ? { t: 'chat', text: x.text } : null;
     case 'quick':
       return isId(x.id) ? { t: 'quick', id: x.id } : null;
+    case 'builds':
+      return (x.sort === 'top' || x.sort === 'new' || x.sort === 'mine') && typeof x.find === 'string' && isAmount(x.from)
+        ? { t: 'builds', sort: x.sort, find: x.find.slice(0, 60), from: x.from } : null;
+    case 'load': case 'build': case 'unpublish': case 'report':
+      return isBuildId(x.id) ? { t: x.t, id: x.id } : null;
+    case 'like':
+      return isBuildId(x.id) ? { t: 'like', id: x.id, on: x.on === true } : null;
+    case 'publish':
+      return typeof x.name === 'string' && typeof x.note === 'string' && (x.replaces === undefined || isBuildId(x.replaces))
+        ? { t: 'publish', name: x.name, note: x.note, settings: x.settings as GameSettings, recipe: x.recipe as BoardRecipe, replaces: x.replaces } : null;
     default:
       return null;
   }

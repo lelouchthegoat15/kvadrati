@@ -105,7 +105,6 @@ function Cards({ tiles, cards, owner, getter, picked, onPick, children }: {
   const game = useGame()!;
   const me = useStore((s) => s.me);
   const face = useFaces(game.board);
-  const color = (id: string) => PLAYER_COLORS[game.state.players[id].color];
   const card = (thing: Thing, key: number, on: boolean) => {
     const tile = thing === 'card' ? LIFT_CARD : ownable(game, thing)!;
     const mortgaged = thing !== 'card' && game.state.owned[thing]?.mortgaged;
@@ -113,10 +112,10 @@ function Cards({ tiles, cards, owner, getter, picked, onPick, children }: {
     return (
       <span key={key} className={`dl-card ${on ? 'on' : ''}`} data-own={thing}>
         <TileView
-          tile={tile} side={game.board.side} strip="bottom" {...face(tile)} under={M(tile.price - (mortgaged ? mortgageValue(tile) : 0))} level={0} mortgaged={!!mortgaged} lit={false}
-          owner={color(on ? getter : owner)} pressed={onPick && on} enough={0.2} onTile={onPick && (() => onPick(thing, !on))}
+          tile={tile} side={game.board.side} strip="bottom" {...face(tile)} {...(thing === 'card' && { rent: undefined })} under={M(tile.price - (mortgaged ? mortgageValue(tile) : 0))} level={0} mortgaged={!!mortgaged} lit={false}
+          owner={game.state.players[on ? getter : owner].color} pressed={onPick && on} enough={0.2} onTile={onPick && (() => onPick(thing, !on))}
         />
-        {mortgaged && <em className={tile.kind}>{L('mortgaged', 'გირაო')}</em>}
+        {mortgaged && <em>{L('mortgaged', 'გირაო')}</em>}
         {last && <i className="dl-last" title={getter === me ? L('Completes your set', 'კომპლექტს შეგივსებს') : L('Completes their set', 'კომპლექტს შეუვსებს')}><Puzzle /></i>}
         {on && onPick && <i className="dl-tick"><Check /></i>}
       </span>

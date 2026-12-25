@@ -3,21 +3,21 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { sfx } from '../audio.ts';
 import { go, openModal, setLang, useL, useMySeat, useStore } from '../store.ts';
-import { Button, IconButton } from '../ui/index.tsx';
+import { Button, IconButton, Img } from '../ui/index.tsx';
 import { SoundControl } from '../ui/SoundControl.tsx';
 import { Logo } from './Logo.tsx';
 import './brand.css';
 
-/** Shows the language you would switch to. */
+/** Shows the flag of the language you would switch to. */
 export function LangSwitch() {
   const lang = useStore((s) => s.lang);
-  const next = lang === 'ka' ? 'en' : 'ka';
+  const next = lang === 'ka' ? 'en' : 'ka', label = next === 'en' ? 'Switch to English' : 'ქართულად';
   return (
     <button
-      type="button" className="ui-icon-btn lb-lang" lang={next} title={next === 'en' ? 'Switch to English' : 'ქართულად'}
+      type="button" className="ui-icon-btn lb-lang" lang={next} title={label} aria-label={label}
       onClick={() => { sfx('switch'); setLang(next); }}
     >
-      {next === 'en' ? 'EN' : 'ქარ'}
+      <Img image={{ type: 'flag', code: next === 'en' ? 'gb' : 'ge' }} />
     </button>
   );
 }

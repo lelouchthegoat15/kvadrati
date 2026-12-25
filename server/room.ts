@@ -2,6 +2,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { WebSocket } from 'ws';
 import { buildBoard } from '../shared/board.ts';
+import type { Build } from '../shared/builds.ts';
 import { applyAction, expire, newGame, removePlayer, setAway, type Ctx, type ServerGame } from '../shared/engine.ts';
 import { faceSlot } from '../shared/faces.ts';
 import { BOT_NAMES, PHRASES } from '../shared/phrases.ts';
@@ -21,23 +22,27 @@ export interface Conn {
   room: Room | null;
   browsing: boolean; // on the home page, wants the public list
   alive: boolean;
+  turn: Promise<void>; // resolves when everything it has sent so far is dealt with
+  waiting: number; // bytes of messages that are not
   hits: number[];
   chats: number[];
 }
 
 const AWAY_AFTER = FAST ? 300 : 20_000;
 const HOST_AFTER = FAST ? 600 : 30_000;
-const EMPTY_LOBBY = 3 * 60_000;
-const EMPTY_GAME = 15 * 60_000;
+const EMPTY_AFTER = 15 * 60_000; // nobody is there: phones fall asleep, or somebody is looking for a friend or an AI in another app
+const MAX_UNREAD = 16 * 1024 * 1024;
 const MAX_LOG = 120;
 const MAX_CHAT = 100;
 const MAX_AUTO_MOVES = 60; // per player and turn, then the autopilot only does what brings the game forward
 
 const pickOne = <T>(from: readonly T[]): T => from[Math.floor(Math.random() * from.length)];
 
-export function send(conn: Conn, msg: ServerMsg) {
-  if (conn.ws.readyState === conn.ws.OPEN) conn.ws.send(JSON.stringify(msg));
+function pass({ ws }: Conn, data: string) {
+  if (ws.bufferedAmount > MAX_UNREAD) ws.terminate(); // too slow to take what we send
+  if (ws.readyState === ws.OPEN) ws.send(data);
 }
+export const send = (conn: Conn, msg: ServerMsg) => pass(conn, JSON.stringify(msg));
 
 /** Named timers: setting one again replaces it. */
 class Timers {
@@ -67,11 +72,13 @@ export class Room {
   code: string;
   host: string;
   settings: GameSettings;
-  recipe: BoardRecipe;
+  recipe!: BoardRecipe;
+  weight = 0; // characters of the recipe: uploaded pictures make it long
+  build: RoomSnapshot['build'];
   phase: RoomPhase = 'lobby';
   seats: Seat[] = [];
   conns = new Set<Conn>();
-  private creator: string;
+  private creator: string; // in the lobby the host whenever they are there
   private kicks: Record<string, number> = {};
   private game: ServerGame | null = null;
   private log: LogItem[] = [];
@@ -83,27 +90,36 @@ export class Room {
   private autoMoves: { turn: number; by: Record<string, number> } = { turn: 0, by: {} };
   private onChange: () => void; // something in the public list may differ
   private onEmpty: () => void;
+  private onPlayed: (build: string) => void; // a game has begun with a published build
 
   constructor(init: {
-    code: string; creator: string; settings: GameSettings; recipe: BoardRecipe; onChange: () => void; onEmpty: () => void;
+    code: string; creator: string; settings: GameSettings; recipe: BoardRecipe; build: RoomSnapshot['build'];
+    onChange: () => void; onEmpty: () => void; onPlayed: (build: string) => void;
   }) {
     this.code = init.code;
     this.host = init.creator;
     this.creator = init.creator;
     this.settings = init.settings;
-    this.recipe = init.recipe;
+    this.setBoard(init.recipe);
+    this.build = init.build;
     this.onChange = init.onChange;
     this.onEmpty = init.onEmpty;
+    this.onPlayed = init.onPlayed;
   }
 
   // -------------------------------------------------------------- views
 
   private get state(): GameState | null { return this.game?.state ?? null; }
 
+  private setBoard(recipe: BoardRecipe) {
+    this.recipe = recipe;
+    this.weight = JSON.stringify(recipe).length;
+  }
+
   private snapshot(): RoomSnapshot {
     return {
       code: this.code, host: this.host, phase: this.phase, seats: this.seats, watchers: this.watchers(),
-      settings: this.settings, recipe: this.recipe, game: this.state, log: this.log, chat: this.chat,
+      settings: this.settings, recipe: this.recipe, build: this.build, game: this.state, log: this.log, chat: this.chat,
     };
   }
 
@@ -124,7 +140,7 @@ export class Room {
 
   private broadcast(msg: ServerMsg) {
     const data = JSON.stringify(msg);
-    for (const { ws } of this.conns) if (ws.readyState === ws.OPEN) ws.send(data);
+    for (const conn of this.conns) pass(conn, data);
   }
 
   private patch(...keys: (keyof RoomSnapshot)[]) {
@@ -142,17 +158,19 @@ export class Room {
   enter(conn: Conn) {
     if (this.kicks[conn.id] > 1) return send(conn, { t: 'left', why: 'kicked' }); // once may be a mistake, twice is for good
     const isNew = !this.isHere(conn.id);
+    const { host } = this;
     conn.room = this;
     this.conns.add(conn);
     this.timers.clear('empty');
     this.timers.clear(`away:${conn.id}`);
+    if (conn.id === this.creator && this.phase === 'lobby') this.host = conn.id;
     if (conn.id === this.host) this.timers.clear('host');
     const seat = this.seat(conn.id);
     if (seat) seat.connected = true;
     if (this.state?.players[conn.id]) this.state.players[conn.id].connected = true;
     this.findHost();
     send(conn, { t: 'room', room: this.snapshot() });
-    if (isNew) this.patch(seat ? 'seats' : 'watchers', 'host');
+    if (isNew || this.host !== host) this.patch(seat ? 'seats' : 'watchers', 'host');
     this.wake(conn.id);
   }
 
@@ -160,9 +178,7 @@ export class Room {
   drop(conn: Conn) {
     this.conns.delete(conn);
     conn.room = null;
-    if (!this.conns.size) {
-      this.timers.set('empty', this.phase === 'playing' ? EMPTY_GAME : EMPTY_LOBBY, () => this.close());
-    }
+    if (!this.conns.size) this.timers.set('empty', EMPTY_AFTER, () => this.close());
     if (this.isHere(conn.id)) return;
     const seat = this.seat(conn.id);
     if (seat) seat.connected = false;
@@ -180,9 +196,7 @@ export class Room {
       conn.room = null;
       send(conn, { t: 'left', why });
     }
-    if (!this.conns.size) {
-      this.timers.set('empty', this.phase === 'playing' ? EMPTY_GAME : EMPTY_LOBBY, () => this.close());
-    }
+    if (!this.conns.size) this.timers.set('empty', EMPTY_AFTER, () => this.close());
     this.timers.clear(`away:${id}`);
     if (id === this.creator) this.creator = '';
     const wasSeated = !!this.seat(id);
@@ -202,7 +216,6 @@ export class Room {
     const here = [...this.conns].map((c) => c.id);
     const next = this.seats.find((s) => here.includes(s.id))?.id ?? here[0];
     if (!next || next === this.host) return;
-    this.creator = '';
     this.host = next;
     if (tell) this.patch('host');
   }
@@ -240,12 +253,16 @@ export class Room {
   setSettings(id: string, patch: Partial<GameSettings>): ErrorCode | null {
     const no = this.hostInLobby(id);
     if (no) return no;
+    this.change(patch);
+    return null;
+  }
+
+  private change(settings: Partial<GameSettings>, ...also: (keyof RoomSnapshot)[]) {
     const before = this.seats.length;
-    this.settings = { ...this.settings, ...patch };
+    this.settings = { ...this.settings, ...settings };
     if (!this.settings.allowBots) this.seats = this.seats.filter((s) => !s.isBot);
     this.settings.maxPlayers = Math.max(this.settings.maxPlayers, this.seats.length);
-    this.patch('settings', ...(this.seats.length !== before ? ['seats' as const] : []));
-    return null;
+    this.patch('settings', ...also, ...(this.seats.length !== before ? ['seats' as const] : []));
   }
 
   setRecipe(id: string, input: unknown): ErrorCode | null {
@@ -253,8 +270,20 @@ export class Room {
     if (no) return no;
     const recipe = cleanRecipe(input);
     if (!recipe) return 'badRecipe';
-    this.recipe = recipe;
-    this.patch('recipe');
+    this.setBoard(recipe);
+    this.build = null;
+    this.patch('recipe', 'build');
+    return null;
+  }
+
+  /** Board and rules of a published build. Whether strangers may come in stays the decision of this room. */
+  load(id: string, { recipe, settings }: Build, build: RoomSnapshot['build']): ErrorCode | null {
+    const no = this.hostInLobby(id);
+    if (no) return no;
+    this.setBoard(recipe);
+    this.build = build;
+    // Bots that sit here already stay, also when the author likes it better without.
+    this.change({ ...settings, isPrivate: this.settings.isPrivate, allowBots: settings.allowBots || this.seats.some((s) => s.isBot) }, 'recipe', 'build');
     return null;
   }
 
@@ -307,6 +336,7 @@ export class Room {
     this.clock = 0;
     this.patch('phase', 'game', 'log');
     this.emit(events);
+    if (this.build) this.onPlayed(this.build.id);
     for (const s of this.seats) {
       if (!s.connected) this.timers.set(`away:${s.id}`, AWAY_AFTER, () => this.markAway(s.id));
     }

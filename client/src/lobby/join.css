@@ -95,6 +95,11 @@ p.lb-bell { display: block; padding-block: 26px 28px; color: var(--ink); font-si
 @media (max-width: 600px) {
   .lb-join { --bell: 185px; }
 }
+/* a low window: two rows would not fit */
+@media (min-width: 1081px) and (max-height: 640px) {
+  .lb-bell { grid-template-columns: 1fr 1fr; }
+  .lb-bell > .ui-btn.big { font-size: 16px; }
+}
 /* a phone lying on its side: the plate in one row */
 @media (max-width: 1080px) and (max-height: 500px) {
   .lb-join { --room: 100dvh - 12px; --bell: 90px; }

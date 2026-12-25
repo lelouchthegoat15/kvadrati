@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import type { Game } from '../../../shared/types.ts';
 import { useStore } from '../store.ts';
 import { createStage, type Stage } from './dice/stage.ts';
-import { spanOf, tileBox } from './geometry.ts';
+import { spanOf, tileBox, wideOf } from './geometry.ts';
 
 const PIPS: Record<number, number[]> = {
   1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8],
@@ -53,7 +53,7 @@ export function Dice({ game, tint, away }: { game: Game; tint: string | null; aw
     const now = picture.current;
     if (thrown.current === n) return now?.stage.rest([left, right]);
     thrown.current = n;
-    const tile = tileBox(board.side, state.players[state.turn].pos), k = (now?.canvas.clientWidth ?? 0) / spanOf(board.side);
+    const { clientWidth: w = 0, clientHeight: h = 0 } = now?.canvas ?? {}, k = h / spanOf(board.side), tile = tileBox(board.side, state.players[state.turn].pos, h ? wideOf(board.side, w, h) : 1);
     now?.stage.roll([left, right], (tile.x + tile.w / 2) * k, (tile.y + tile.h / 2) * k); // from where the player stands
   }, [n, left, right]);
 

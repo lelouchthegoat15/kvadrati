@@ -1,11 +1,12 @@
 // The room on a phone. The whole board stays in view; what is too small to read on it stands below, large, in a strip that
 // follows whoever moves. Everything else comes up as one sheet from the bar at the bottom.
 import { ChevronDown, Handshake, KeyRound, MessageCircle, SlidersHorizontal, Users } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
-import type { ColorId, Game, TokenId } from '../../../shared/types.ts';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { PLAYER_COLORS, type ColorId, type Game, type TokenId } from '../../../shared/types.ts';
 import { tilesOf } from '../../../shared/queries.ts';
 import { sfx } from '../audio.ts';
 import { GameLog } from '../board/log.tsx';
+import { shineOn } from '../board/Spotlight.tsx';
 import { BrandBar } from '../lobby/BrandBar.tsx';
 import { ChatPanel } from '../lobby/ChatPanel.tsx';
 import { PlayersPanel } from '../lobby/PlayersPanel.tsx';
@@ -81,7 +82,7 @@ function Sheet({ hidden, className = '', children }: { hidden?: boolean; classNa
   );
 }
 
-/** Everybody's face and money, and whose turn it is. */
+/** Everybody's face and money, and whose turn it is. Whoever is touched has their property lit on the board, until something else is touched. */
 function Chips({ game: { state } }: { game: Game }) {
   const M = useMoney();
   const mood = useStore((s) => s.fx.mood);
@@ -90,10 +91,19 @@ function Chips({ game: { state } }: { game: Game }) {
     const el = row.current!, now = el.querySelector<HTMLElement>('.now');
     if (now) el.scrollTo({ left: now.offsetLeft - (el.clientWidth - now.offsetWidth) / 2, behavior: 'smooth' });
   }, [state.turn]);
+  const [at, setAt] = useState<string | null>(null), lit = at && !state.players[at].out ? at : null;
+  useEffect(() => {
+    shineOn(lit);
+    if (!lit) return;
+    const away = (e: PointerEvent) => { if (!row.current!.contains(e.target as Node)) setAt(null); };
+    addEventListener('pointerdown', away);
+    return () => removeEventListener('pointerdown', away);
+  }, [lit]);
+  useEffect(() => () => shineOn(null), []);
   return (
     <div className="ph-chips" ref={row}>
       {state.order.map((id) => state.players[id]).filter((p) => !p.out).map((p) => (
-        <Chip key={p.id} who={p} now={state.turn === p.id} minus={p.cash < 0} mood={mood[p.id] ?? (p.away ? 'rest' : undefined)}>{M(p.cash)}</Chip>
+        <Chip key={p.id} who={p} now={state.turn === p.id} minus={p.cash < 0} mood={mood[p.id] ?? (p.away ? 'rest' : undefined)} lit={lit === p.id} onClick={() => setAt(lit === p.id ? null : p.id)}>{M(p.cash)}</Chip>
       ))}
     </div>
   );
@@ -106,10 +116,12 @@ function Guests() {
   return <div className="ph-chips names">{seats.map((seat) => <Chip key={seat.id} who={seat}>{N(seat)}</Chip>)}</div>;
 }
 
-function Chip({ who, now, minus, mood, children }: { who: { name: string; token: TokenId; color: ColorId; isBot: boolean }; now?: boolean; minus?: boolean; mood?: Mood | 'talk'; children: string }) {
+function Chip({ who, now, minus, mood, lit, onClick = () => useStore.setState({ tab: 'players' }), children }: {
+  who: { name: string; token: TokenId; color: ColorId; isBot: boolean }; now?: boolean; minus?: boolean; mood?: Mood | 'talk'; lit?: boolean; onClick?: () => void; children: string;
+}) {
   const N = useName();
   return (
-    <button type="button" className={now ? 'now' : ''} title={N(who)} aria-label={`${N(who)}, ${children}`} onClick={() => useStore.setState({ tab: 'players' })}>
+    <button type="button" className={now ? 'now' : ''} style={{ '--c': PLAYER_COLORS[who.color] } as CSSProperties} title={N(who)} aria-label={`${N(who)}, ${children}`} aria-pressed={lit} onClick={onClick}>
       <Badge token={who.token} color={who.color} size={32} alive mood={mood} />
       <b className={`num ${minus ? 'minus' : ''}`}>{children}</b>
     </button>

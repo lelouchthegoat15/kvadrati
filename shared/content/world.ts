@@ -17,21 +17,21 @@ const company = (id: string, en: string, ka: string, noteEn: string, noteKa: str
 });
 
 export const WORLD_COMPANIES: PlaceDef[] = [
-  company('power', 'Power company', 'ელექტროკომპანია',
+  company('power', 'Power company', 'დენი',
     'The bill arrives even when the power does not.', 'დენი შეიძლება არ მოვიდეს. ქვითარი მოვა.'),
-  company('water', 'Water company', 'წყალმომარაგება',
+  company('water', 'Water company', 'წყალი',
     'Hot water is a separate conversation.', 'ცხელ წყალზე ცალკე ვილაპარაკოთ.'),
   company('internet', 'Internet provider', 'ინტერნეტი',
     'Up to 100 Mbps. Read the "up to" again.', '100 მბიტ/წმ-მდე. „მდე“ კიდევ ერთხელ წაიკითხე.'),
-  company('parking', 'City parking', 'ქალაქის პარკინგი',
+  company('parking', 'City parking', 'პარკინგი',
     'The first 15 minutes are free. Finding a space takes 20.', 'პირველი 15 წუთი უფასოა. ადგილის პოვნას 20 სჭირდება.'),
   company('elevator', 'Lift service', 'ლიფტის სერვისი',
     'Last inspection: date illegible.', 'ბოლო შემოწმება: თარიღი არ იკითხება.'),
-  company('gas', 'Gas company', 'გაზის კომპანია',
+  company('gas', 'Gas company', 'გაზი',
     'We will come between 9:00 and 18:00. Be at home.', 'მოვალთ 9:00-დან 18:00-მდე. სახლში იყავი.'),
-  company('parcel', 'Parcel delivery', 'ამანათების კომპანია',
+  company('parcel', 'Parcel delivery', 'ამანათები',
     'We rang. You were not in. You were in.', 'დავრეკეთ, სახლში არ იყავი. სახლში იყავი.'),
-  company('security', 'Security company', 'დაცვის კომპანია',
+  company('security', 'Security company', 'დაცვა',
     'Forty cameras. One of them is connected.', 'ორმოცი კამერა. ჩართულია ერთი.'),
 ];
 

@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { createPortal } from 'react-dom';
 import { netWorth } from '../../../shared/queries.ts';
 import { PLAYER_COLORS, type PlayerState, type Seat } from '../../../shared/types.ts';
+import { shineOn } from '../board/Spotlight.tsx';
 import { useCount } from '../panels/bits.tsx';
 import { Holdings } from '../panels/PropertiesPanel.tsx';
 import { act, openModal, openTile, send, useGame, useIsHost, useL, useMoney, useMySeat, useName, useStore } from '../store.ts';
@@ -122,6 +123,11 @@ function GameList() {
   const over = state.phase === 'over';
   const players = state.order.map((id) => state.players[id]);
   const sorted = over ? players.sort((a, b) => (a.place ?? 0) - (b.place ?? 0)) : [...players.filter((p) => !p.out), ...players.filter((p) => p.out).sort((a, b) => (a.place ?? 0) - (b.place ?? 0))];
+  // Lit on the board: whoever the pointer or the focus is on, otherwise whose sheet is open.
+  const [at, setAt] = useState<string | null>(null);
+  const lit = [at, open?.id].find((id) => id && !state.players[id].out) ?? null;
+  useEffect(() => shineOn(lit), [lit]);
+  useEffect(() => () => shineOn(null), []);
   // A list that does not fit keeps the player on turn in view, but never under somebody's pointer.
   useEffect(() => {
     const el = list.current!, row = el.querySelector<HTMLElement>('.now');
@@ -135,7 +141,7 @@ function GameList() {
             <PlayerRow
               player={{ ...p, connected: seats.find((s) => s.id === p.id)?.connected ?? p.connected }} over={over}
               now={over ? p.id === state.winner : state.turn === p.id} open={open?.id === p.id}
-              onOpen={(box) => setOpen(open?.id === p.id ? null : { id: p.id, box })}
+              onOpen={(box) => setOpen(open?.id === p.id ? null : { id: p.id, box })} onAt={(here) => setAt((now) => (here ? p.id : now === p.id ? null : now))}
             />
           </li>
         ))}
@@ -160,8 +166,8 @@ function useDelta(value: number) {
   return delta;
 }
 
-function PlayerRow({ player: p, over, now, open, onOpen }: {
-  player: PlayerState; over: boolean; now: boolean; open: boolean; onOpen: (box: DOMRect) => void;
+function PlayerRow({ player: p, over, now, open, onOpen, onAt }: {
+  player: PlayerState; over: boolean; now: boolean; open: boolean; onOpen: (box: DOMRect) => void; onAt: (here: boolean) => void;
 }) {
   const L = useL();
   const M = useMoney();
@@ -171,7 +177,10 @@ function PlayerRow({ player: p, over, now, open, onOpen }: {
   const delta = useDelta(p.cash);
   return (
     <button
-      type="button" aria-expanded={open} onClick={(e) => onOpen(e.currentTarget.getBoundingClientRect())} style={{ '--c': PLAYER_COLORS[p.color] } as CSSProperties}
+      type="button" aria-expanded={open} onClick={(e) => onOpen(e.currentTarget.getBoundingClientRect())}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && onAt(true)} onPointerLeave={() => onAt(false)}
+      onFocus={(e) => e.currentTarget.matches(':focus-visible') && onAt(true)} onBlur={() => onAt(false)}
+      style={{ '--c': PLAYER_COLORS[p.color] } as CSSProperties}
       className={`pp-row ${now ? 'now' : ''} ${p.out ? 'out' : ''} ${open ? 'open' : ''}`}
     >
       <Bell seat={p} player={p} place={over ? p.place : null} />

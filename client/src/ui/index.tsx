@@ -93,7 +93,7 @@ export function Img({ image, size, className = '' }: { image: ImageRef; size?: n
   const style: CSSProperties = size ? { width: size, height: size } : {};
   if (image.type === 'art') return <span className={`ui-img ${className}`} style={style}><Art id={image.id} /></span>;
   if (image.type === 'emoji') {
-    return <span className={`ui-img emoji ${className}`} style={{ ...style, fontSize: typeof size === 'number' ? size * 0.8 : '1em' }}>{image.char}</span>;
+    return <span className={`ui-img emoji ${className}`} style={{ ...style, ...(typeof size === 'number' && { fontSize: size * 0.8 }) }}>{image.char}</span>;
   }
   return <img className={`ui-img ${className}`} style={style} src={image.type === 'flag' ? `/flags/${image.code}.svg` : image.data} alt="" draggable={false} />;
 }

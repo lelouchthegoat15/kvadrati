@@ -1,6 +1,6 @@
 import {
-  ArrowUpDown, Bot, ChevronDown, Coins, CopyPlus, Download, Flag, Gavel, Grid3x3, Landmark, LayoutGrid, Lock, Minus, PencilRuler, PiggyBank, Plus, Rows3, Save, Shuffle, StickyNote, Timer,
-  Trash2, Trophy, Upload, Users, Wallet,
+  ArrowUpDown, Bot, ChevronDown, Coins, CopyPlus, Download, Flag, Gavel, Grid3x3, Landmark, LayoutGrid, Lock, Minus, PencilRuler, PiggyBank, Pin, Plus, Rows3, Save, Shuffle, StickyNote, Timer,
+  Trash2, Trophy, Upload, Users, WandSparkles, Wallet,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cityCount, fitRecipe, MAX_ROW, MIN_ROW } from '../../../shared/board.ts';
@@ -91,6 +91,7 @@ export function SettingsPanel({ readOnly }: { readOnly?: boolean }) {
   const seated = useStore((s) => s.room!.seats.length);
   const settings = useStore((s) => s.room!.settings);
   const recipe = useStore((s) => s.room!.recipe);
+  const build = useStore((s) => s.room!.build);
   const locked = readOnly || !isHost;
   const patch = (p: Partial<GameSettings>) => send({ t: 'settings', patch: p });
   const money = (n: number) => formatMoney(n, settings.currency);
@@ -132,11 +133,15 @@ export function SettingsPanel({ readOnly }: { readOnly?: boolean }) {
             <div>
               <h3>{T(recipe.name)}</h3>
               <p>{L(`${fitted.groups.length} sets, ${cities} cities`, `${fitted.groups.length} კომპლექტი, ${cities} ქალაქი`)}</p>
+              {build && (readOnly ? <p>{L(`by ${build.by.name}`, `ავტორი: ${build.by.name}`)}</p>
+                : <button type="button" className="lb-by" onClick={() => openModal({ kind: 'builds', id: build.id })}>{L(`by ${build.by.name}`, `ავტორი: ${build.by.name}`)}</button>)}
             </div>
             {!readOnly && (
               <div className="lb-now-btns">
-                <Button kind="dark" size="small" onClick={() => openModal({ kind: 'maps' })}><LayoutGrid />{isHost ? L('Other board', 'სხვა დაფა') : L('All boards', 'ყველა დაფა')}</Button>
+                <Button kind="dark" size="small" onClick={() => openModal({ kind: 'maps' })}><LayoutGrid />{L('Ready boards', 'მზა დაფები')}</Button>
+                <Button kind="dark" size="small" onClick={() => openModal({ kind: 'builds' })}><Pin />{L('Community builds', 'მოთამაშეების დაფები')}</Button>
                 {isHost && <Button kind="dark" size="small" onClick={() => openModal({ kind: 'studio' })}><PencilRuler />{L('Build your own', 'შენი დაფის აწყობა')}</Button>}
+                {isHost && <Button kind="dark" size="small" onClick={() => openModal({ kind: 'ai' })}><WandSparkles />{L('Make it with AI', 'AI-ით აწყობა')}</Button>}
               </div>
             )}
           </section>
@@ -239,6 +244,10 @@ function Templates() {
     else toast('This browser is out of space. Delete an old template.', 'ბრაუზერში ადგილი აღარ არის. ძველი შაბლონი წაშალე.');
     refresh();
   };
+  const publish = () => {
+    const { settings, recipe, build } = useStore.getState().room!;
+    openModal({ kind: 'publish', build: { settings, recipe }, onTable: true, ...(build?.by.id === useStore.getState().me && { replaces: build.id }) });
+  };
   const use = (t: Template) => { send({ t: 'settings', patch: t.settings }); send({ t: 'recipe', recipe: t.recipe }); };
   const load = async (picked?: File) => {
     if (!picked) return;
@@ -252,8 +261,9 @@ function Templates() {
   return (
     <details className="lb-files">
       <summary className="lb-line">
-        <Save /><span><b>{L('Templates', 'შაბლონები')}</b><small>{L('Keep these rules and this board for next time.', 'შეინახე ეს წესები და დაფა შემდეგისთვის.')}</small></span><ChevronDown />
+        <Save /><span><b>{L('Save or publish', 'შენახვა და გამოქვეყნება')}</b><small>{L('Keep this board with its rules, or share it with everybody.', 'შეინახე დაფა და წესები, ან ყველას გაუზიარე.')}</small></span><ChevronDown />
       </summary>
+      {isHost && <Button kind="dark" size="small" onClick={publish}><Pin />{L('Publish for everybody', 'გამოაქვეყნე ყველასთვის')}</Button>}
       <form className="lb-save" onSubmit={(e) => { e.preventDefault(); if (name.trim()) saveRoom(); }}>
         <input className="ui-input" value={name} maxLength={40} aria-label={L('Template name', 'შაბლონის სახელი')} placeholder={L('Name it', 'დაარქვი სახელი')} onChange={(e) => setName(e.target.value)} />
         <Button type="submit" kind="dark" size="small" disabled={!name.trim()}>{L('Save', 'შენახვა')}</Button>
