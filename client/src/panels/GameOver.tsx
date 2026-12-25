@@ -7,7 +7,7 @@ import { PLAYER_COLORS, type Game, type PlayerStats } from '../../../shared/type
 import { cueOf, CUES, Scene, type Finale } from '../home/Scene.tsx';
 import { LangSwitch } from '../lobby/BrandBar.tsx';
 import { copy } from '../lobby/SharePanel.tsx';
-import { go, openModal, pick, send, serverNow, useGame, useIsHost, useL, useMoney, useName, useStore } from '../store.ts';
+import { go, isOnline, openModal, pick, send, serverNow, useGame, useIsHost, useL, useMoney, useName, useStore } from '../store.ts';
 import { Bulbs } from '../ui/Bulbs.tsx';
 import { Badge, Button } from '../ui/index.tsx';
 import { SoundControl } from '../ui/SoundControl.tsx';
@@ -114,7 +114,7 @@ export function GameOver({ onPeek }: { onPeek: () => void }) {
           <button type="button" aria-label={L('Copy link', 'ბმულის კოპირება')} title={L('Copy link', 'ბმულის კოპირება')} onClick={() => copy(url)}><Link /></button>
         </div>}
         {room.build && room.build.by.id !== me && (
-          <Button kind={liked ? 'danger' : 'dark'} className="ov-like" aria-pressed={liked} onClick={() => { setLiked(!liked); send({ t: 'like', id: room.build!.id, on: !liked }); }}>
+          <Button kind={liked ? 'danger' : 'dark'} className="ov-like" aria-pressed={liked} onClick={() => { if (!isOnline()) return; setLiked(!liked); send({ t: 'like', id: room.build!.id, on: !liked }); }}>
             <Heart />{liked ? L('You like it', 'მოგეწონა') : L(`Did you like “${pick(room.build.name, 'en')}”?`, `მოგეწონა „${pick(room.build.name, 'ka')}“?`)}
           </Button>
         )}

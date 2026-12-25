@@ -132,7 +132,7 @@ function Open({ id, onAll, onClose }: { id: string; onAll?: () => void; onClose:
             <div className="lb-preview-btns">
               {free ? <Button size="big" className="bu-play" disabled={!opened || here} onClick={play}>{here ? L('On your table', 'უკვე შენს მაგიდაზეა') : L('Play this board', 'ამ დაფით თამაში')}</Button>
                 : <p className="bu-guest">{L('The host picks the board. Send them the link.', 'დაფას მასპინძელი ირჩევს. გაუგზავნე ბმული.')}</p>}
-              <Button kind={info.liked ? 'danger' : 'dark'} className="bu-like" aria-pressed={!!info.liked} disabled={!opened} onClick={() => send({ t: 'like', id, on: !info.liked })}><Heart />{info.likes || L('Like', 'მომწონს')}</Button>
+              <Button kind={info.liked ? 'danger' : 'dark'} className="bu-like" aria-pressed={!!info.liked} disabled={!opened} onClick={() => { if (isOnline()) send({ t: 'like', id, on: !info.liked }); }}><Heart />{info.likes || L('Like', 'მომწონს')}</Button>
               {free && <Button kind="dark" disabled={!opened} onClick={change}><PencilRuler />{own ? L('Change it', 'შეცვლა') : L('Change a copy', 'ასლის შეცვლა')}</Button>}
               {free && <Button kind="dark" disabled={!opened} onClick={() => openModal({ kind: 'ai', base: opened!.build, ...(own && { build: id }) })}><WandSparkles />{L('Change with AI', 'AI-ით შეცვლა')}</Button>}
               <Button kind="dark" onClick={() => copy(linkTo(id))}><Link />{L('Copy link', 'ბმულის კოპირება')}</Button>
@@ -144,9 +144,9 @@ function Open({ id, onAll, onClose }: { id: string; onAll?: () => void; onClose:
               ))}
             </ul>
             {own ? (
-              <button type="button" className="bu-quiet" onClick={() => (sure ? send({ t: 'unpublish', id }) : setSure('delete'))}><Trash2 />{sure ? L('Click once more to delete it for good', 'სამუდამოდ წასაშლელად კიდევ ერთხელ დააჭირე') : L('Delete', 'წაშლა')}</button>
+              <button type="button" className="bu-quiet" onClick={() => { if (!sure) setSure('delete'); else if (isOnline()) send({ t: 'unpublish', id }); }}><Trash2 />{sure ? L('Click once more to delete it for good', 'სამუდამოდ წასაშლელად კიდევ ერთხელ დააჭირე') : L('Delete', 'წაშლა')}</button>
             ) : (
-              <button type="button" className="bu-quiet" onClick={() => { if (!sure) return setSure('report'); send({ t: 'report', id }); setSure(null); toast('Thank you. We will hide it if others agree.', 'მადლობა. თუ სხვებიც დაგეთანხმებიან, დავმალავთ.'); }}>
+              <button type="button" className="bu-quiet" onClick={() => { if (!sure) return setSure('report'); if (!isOnline()) return; send({ t: 'report', id }); setSure(null); toast('Thank you. We will hide it if others agree.', 'მადლობა. თუ სხვებიც დაგეთანხმებიან, დავმალავთ.'); }}>
                 <Flag />{sure ? L('Is it offensive? Click once more', 'შეურაცხმყოფელია? კიდევ ერთხელ დააჭირე') : L('Report', 'საჩივარი')}
               </button>
             )}

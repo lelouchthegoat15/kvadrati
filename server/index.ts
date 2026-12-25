@@ -11,10 +11,11 @@ import { DEFAULT_SETTINGS, MAX_PLAYERS } from '../shared/types.ts';
 import { cleanRecipe } from '../shared/validate.ts';
 import { Builds } from './builds.ts';
 import { parseMessage } from './messages.ts';
-import { conns, Room, send, type Conn } from './room.ts';
+import { Room, send, type Conn } from './room.ts';
 import { serveStatic } from './static.ts';
 
 const rooms = new Map<string, Room>();
+const conns = new Set<Conn>();
 const builds = new Builds();
 const MAX_ROOMS = 2000;
 /** Uploaded pictures make a board large. All of those together have to fit into the memory; there is always room for the others. */
