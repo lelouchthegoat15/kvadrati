@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from 'react';
+import { Component, lazy, Suspense, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import { MAPS } from '../../shared/content/maps.ts';
@@ -25,5 +25,7 @@ if (import.meta.env.DEV) Object.assign(window, { kv: useStore, kvSend: send, kvM
 const dot = () => document.documentElement.style.setProperty('--dot', `${12 / devicePixelRatio}px`);
 dot();
 addEventListener('resize', dot); // zooming as well
-connect();
-createRoot(document.getElementById('root')!).render(<Safety><App /></Safety>);
+const Admin = lazy(() => import('./admin/Admin.tsx').then((m) => ({ default: m.Admin })));
+const isAdmin = /^\/admin\/?$/.test(location.pathname);
+if (!isAdmin) connect();
+createRoot(document.getElementById('root')!).render(<Safety>{isAdmin ? <Suspense><Admin /></Suspense> : <App />}</Safety>);

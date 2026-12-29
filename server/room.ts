@@ -1,11 +1,13 @@
 // One room: seats, settings, chat, the running game and its timers.
 import { randomInt, randomUUID } from 'node:crypto';
 import type { WebSocket } from 'ws';
+import type { AdminChange, AdminRoom, ShowWhat } from '../shared/admin.ts';
 import { buildBoard } from '../shared/board.ts';
 import type { Build } from '../shared/builds.ts';
-import { applyAction, expire, newGame, removePlayer, setAway, type Ctx, type ServerGame } from '../shared/engine.ts';
+import { adminChange, applyAction, expire, newGame, removePlayer, setAway, type Ctx, type ServerGame } from '../shared/engine.ts';
 import { faceSlot } from '../shared/faces.ts';
 import { BOT_NAMES, PHRASES } from '../shared/phrases.ts';
+import { isOwnable, ownsSet, siblings } from '../shared/queries.ts';
 import type { ChatMsg, ErrorCode, RoomPhase, RoomSnapshot, RoomSummary, ServerMsg } from '../shared/protocol.ts';
 import { PLAYER_COLORS } from '../shared/types.ts';
 import type {
@@ -459,6 +461,36 @@ export class Room {
     // Nothing possible right now (waiting for somebody else): look again in a moment.
     else this.timers.set(`auto:${id}:${why}`, 1000, () => this.runAuto(id, why));
   }
+
+  // -------------------------------------------------------------- the owner of the site, see admin.ts
+
+  adminView(): AdminRoom {
+    const { game } = this;
+    return {
+      code: this.code, map: this.recipe.name, phase: this.phase, currency: this.settings.currency,
+      players: this.seats.map(({ id, name, color, token }) => {
+        const p = this.state?.players[id];
+        return { id, name, color, token, cash: p?.cash ?? null, stuck: (p?.stuck ?? null) !== null, out: !!p?.out };
+      }),
+      tiles: !game ? [] : game.board.tiles.filter(isOwnable).map((tile) => {
+        const { index, name } = tile;
+        const held = game.state.owned[index];
+        return {
+          index, name, color: tile.kind === 'property' ? game.board.groups[tile.group].color : null, owner: held?.owner ?? null, level: held?.level ?? 0,
+          canBuild: !!held && tile.kind === 'property' && ownsSet(game, held.owner, index) && !siblings(game, index).some((i) => game.state.owned[i].mortgaged),
+        };
+      }),
+    };
+  }
+
+  /** False when it is not possible right now. */
+  adminChange(change: AdminChange): boolean {
+    const events = this.phase === 'playing' && adminChange(this.game!, change, this.ctx());
+    if (events) this.emit(events);
+    return !!events;
+  }
+
+  show(what: ShowWhat) { this.broadcast({ t: 'show', show: { ...what, id: this.nextId++ } }); }
 
   // -------------------------------------------------------------- chat
 

@@ -9,6 +9,7 @@ import { MAPS } from '../shared/content/maps.ts';
 import type { ClientMsg, ErrorCode, ServerMsg } from '../shared/protocol.ts';
 import { DEFAULT_SETTINGS, MAX_PLAYERS } from '../shared/types.ts';
 import { cleanRecipe } from '../shared/validate.ts';
+import { serveAdmin, serveMedia } from './admin.ts';
 import { Builds } from './builds.ts';
 import { parseMessage } from './messages.ts';
 import { Room, send, type Conn } from './room.ts';
@@ -219,9 +220,20 @@ async function serveCover(id: string, res: ServerResponse) {
   res.writeHead(200, { 'Content-Type': `image/${type}`, 'Content-Length': picture.length, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' }).end(picture);
 }
 
+async function serve(req: IncomingMessage, res: ServerResponse) {
+  const path = req.url ?? '';
+  const cover = /^\/cover\/([a-z0-9-]+)(\?|$)/.exec(path);
+  if (cover) return serveCover(cover[1], res);
+  if (path.startsWith('/media/')) return serveMedia(req, res);
+  if (path.startsWith('/api/admin/')) { // ten wrong keys an hour from one address
+    const ip = ipOf(req);
+    return serveAdmin(req, res, rooms, () => allowIp('admin', ip, 10, HOUR), () => perIp.get(`admin ${ip}`)?.pop());
+  }
+  return serveStatic(req, res);
+}
+
 const http = createServer((req, res) => {
-  const cover = /^\/cover\/([a-z0-9-]+)(\?|$)/.exec(req.url ?? '');
-  (cover ? serveCover(cover[1], res) : serveStatic(req, res)).catch((error) => {
+  serve(req, res).catch((error) => {
     console.error(error);
     res.destroy();
   });

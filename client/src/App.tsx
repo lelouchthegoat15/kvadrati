@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
+import { Stage } from './admin/Stage.tsx';
 import { BoardView } from './board/BoardView.tsx';
 import { Home } from './home/Home.tsx';
 import { BrandBar } from './lobby/BrandBar.tsx';
@@ -32,6 +33,7 @@ export function App() {
     <>
       {room ? <Room /> : !codeIn(path) && <Home />}
       <Modals />
+      {room && <Stage />}
       <Toasts />
       <Music />
       {conn === 'lost' && <div className="ui-toasts"><div className="ui-toast">{L('Connection lost. Reconnecting…', 'კავშირი გაწყდა. ვაკავშირებთ…')}</div></div>}

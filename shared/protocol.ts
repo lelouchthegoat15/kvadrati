@@ -1,4 +1,5 @@
 // WebSocket messages, JSON encoded, on /ws.
+import type { Show } from './admin.ts';
 import type { Build, BuildInfo, BuildSort } from './builds.ts';
 import type {
   BoardRecipe, ColorId, GameAction, GameSettings, GameState, ImageRef, LocalText, LogItem, Seat, TokenId,
@@ -70,6 +71,7 @@ export type ServerMsg =
   | { t: 'game'; game: GameState; events: LogItem[] } // new state plus what happened on the way to it
   | { t: 'chat'; msg: ChatMsg }
   | { t: 'left'; why: 'kicked' | 'left' }
+  | { t: 'show'; show: Show } // from /admin
   | { t: 'builds'; sort: BuildSort; find: string; from: number; total: number; builds: BuildInfo[] }
   | { t: 'build'; info: BuildInfo; build: Build }
   | { t: 'info'; info: BuildInfo } // after a like

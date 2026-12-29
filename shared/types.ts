@@ -1,4 +1,5 @@
 // The contract between engine, server and client. Everything here is plain JSON.
+import type { AdminChange } from './admin.ts';
 
 export type Lang = 'en' | 'ka';
 export interface LocalText { en: string; ka?: string }
@@ -315,6 +316,7 @@ export type GameEvent =
   | { e: 'away'; p: string }
   | { e: 'back'; p: string }
   | { e: 'bankrupt'; p: string; why: 'debt' | 'resigned' | 'left' }
-  | { e: 'win'; p: string; why: 'last' | 'rounds' };
+  | { e: 'win'; p: string; why: 'last' | 'rounds' }
+  | { e: 'admin'; change: AdminChange };
 
 export interface LogItem { id: number; at: number; ev: GameEvent }

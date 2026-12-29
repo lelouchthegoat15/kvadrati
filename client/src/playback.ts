@@ -137,6 +137,18 @@ async function animate(ev: GameEvent) {
     case 'bankrupt': sfx('bankrupt'); feel(ev.p, 'out'); await wait(700); break;
     case 'win': sfx('win'); feel(ev.p, 'star', 60_000); break;
     case 'turn': if (ev.p === me) sfx('turn'); break;
+    case 'admin': {
+      const { change } = ev;
+      if (change.type === 'cash') { sfx(change.amount > 0 ? 'cash' : 'pay'); float(change.player, change.amount); }
+      if (change.type === 'level') sfx(change.level ? 'build' : 'unbuild');
+      if (change.type === 'lift' && !change.stuck) { sfx('free'); feel(change.player, 'glad'); }
+      if (change.type === 'owner') {
+        sfx('buy');
+        fx({ lit: change.tile });
+        setTimeout(() => { if (get().fx.lit === change.tile) fx({ lit: null }); }, 1200);
+      }
+      break;
+    }
     default:
   }
 }

@@ -90,11 +90,11 @@ function applyVolume() {
 const lastPlayed: Partial<Record<Sfx, number>> = {};
 let bids = 0;
 
-/** `step`: how many of them came before in the same run; each sounds a little higher. */
-export function sfx(name: Sfx, step = 0) {
+/** `step`: how many of them came before in the same run; each sounds a little higher. `always`: also while the tab is in the background. */
+export function sfx(name: Sfx, step = 0, always = name === 'turn' || name === 'offer') {
   const v = useSound.getState();
   if (!graph || v.muted || !v.master || !v.effects) return;
-  if (document.hidden && name !== 'turn' && name !== 'offer') return;
+  if (document.hidden && !always) return;
   const now = performance.now();
   if (graph.ctx.state !== 'running' && now - gestureAt > 500) return; // would all play at once on resume
   const since = now - (lastPlayed[name] ?? -Infinity);

@@ -24,6 +24,12 @@ plan does that), give the server a Postgres database instead: put its address in
 The free plan of Neon is enough, and the table is made at the first start. To take a build down for good, delete its file,
 or its row in the table `kvadrati_builds`, and restart the server.
 
+## Admin
+
+`/admin` steps into any running game (money, property, floors, the lift; everybody sees it in the log) and puts text, pictures, videos and
+sounds on the screens of a room. It is off until the environment variable `ADMIN_KEY` holds a secret of at least 24 characters. For
+`npm run dev` it is read from `.env.admin`, which Git ignores. Uploaded files live in memory: 20 MB each, 60 MB together, gone after a restart.
+
 ## Develop
 
 - `npm run dev`: server and client with live reload on http://localhost:5173

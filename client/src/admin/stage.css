@@ -1,0 +1,17 @@
+.st-picture { position: fixed; z-index: 70; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.st-picture > :is(img, video, iframe) {
+  grid-area: 1 / 1; max-width: min(76vw, 1100px); max-height: 68dvh; border: 1px solid transparent; border-image: var(--m-steel);
+  padding: 12px; box-shadow: var(--shadow), 0 0 90px -10px rgb(255 176 32 / 0.55); animation: st-in 0.45s var(--ease);
+}
+.st-picture > img { min-width: min(40vw, 320px); object-fit: contain; }
+.st-picture > iframe { width: min(76vw, 960px); height: auto; aspect-ratio: 16 / 9; background: #000; pointer-events: auto; }
+.st-picture > .ui-icon-btn { position: fixed; top: 14px; left: 50%; translate: -50% 0; width: 46px; height: 46px; background: var(--glass); color: var(--light); pointer-events: auto; }
+@keyframes st-in { from { opacity: 0; transform: scale(0.4) rotate(-7deg); } 70% { transform: scale(1.05) rotate(1.5deg); } }
+
+.st-text { position: fixed; z-index: 71; inset: 0; display: grid; place-items: center; padding: 5vw; pointer-events: none; }
+.st-text > b {
+  font: 700 min(clamp(26px, 78vw / sqrt(var(--n) + 4), 130px), max(16px, 88vw / var(--word) / 0.68)) / 1.12 var(--pixel); color: var(--lamp-soft); text-align: center; overflow-wrap: anywhere;
+  text-shadow: 0 0 6px var(--lamp), 0 0 34px rgb(255 170 30 / 0.85), 0 5px 0 #6b3d00, 0 10px 30px #000;
+  -webkit-text-stroke: 1px #3a2000; animation: st-in 0.45s var(--ease), st-hum 1.1s 0.45s ease-in-out infinite alternate;
+}
+@keyframes st-hum { to { filter: brightness(1.25); transform: scale(1.025); } }

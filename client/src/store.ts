@@ -1,5 +1,6 @@
 // One store for everything the UI shows, plus the WebSocket connection.
 import { create } from 'zustand';
+import type { Show } from '../../shared/admin.ts';
 import { buildBoard } from '../../shared/board.ts';
 import type { Build, BuildInfo, BuildSort } from '../../shared/builds.ts';
 import { BOT_NAMES } from '../../shared/phrases.ts';
@@ -7,6 +8,7 @@ import type { ClientMsg, ErrorCode, RoomSnapshot, RoomSummary, ServerMsg } from 
 import type {
   Board, BoardRecipe, CardDef, Currency, DeckId, Game, GameAction, GameSettings, GameState, Lang, LocalText, Trade,
 } from '../../shared/types.ts';
+import { sfx } from './audio.ts';
 import { feel, pushUpdate, resetPlayback } from './playback.ts';
 import type { Mood } from './ui/faces.ts';
 
@@ -51,6 +53,7 @@ interface Store {
   wide: boolean; // board only
   tab: Tab | null; // phones: the sheet that is open
   toasts: { id: number; text: LocalText }[];
+  shows: Partial<Record<'text' | 'picture' | 'sound', Show>>; // from /admin: one of each at a time
   shelf: { sort: BuildSort; find: string; total: number; builds: BuildInfo[] } | null; // published builds, as last asked for
   best: BuildInfo[]; // the most popular ones, for the home page
   opened: { info: BuildInfo; build: Build } | null;
@@ -91,6 +94,7 @@ export const useStore = create<Store>(() => ({
   wide: false,
   tab: null,
   toasts: [],
+  shows: {},
   shelf: null,
   best: [],
   opened: null,
@@ -151,6 +155,13 @@ export function toast(en: string, ka: string) {
   set((s) => ({ toasts: [...s.toasts.slice(-2), { id, text: { en, ka } }] }));
   setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 3200);
 }
+
+function putOn(show: Show) {
+  if (show.kind === 'stop') set({ shows: {} });
+  else if (show.kind === 'sfx') sfx(show.name, 0, true);
+  else set((s) => ({ shows: { ...s.shows, [show.kind === 'text' ? 'text' : show.kind === 'audio' ? 'sound' : 'picture']: show } }));
+}
+export const endShow = (id: number) => set((s) => ({ shows: Object.fromEntries(Object.entries(s.shows).filter(([, show]) => show.id !== id)) }));
 
 // ---------------------------------------------------------------- connection
 
@@ -275,7 +286,7 @@ function receive(msg: ServerMsg) {
     const { modal } = get();
     // Back after a sleep, and others play here by now: a deal with somebody who is gone cannot be shown.
     if ((modal?.kind === 'trade' || modal?.kind === 'viewTrade') && String(room?.game?.order) !== String(msg.room.game?.order)) set({ modal: null });
-    set({ fx: idleFx, tile: null });
+    set({ fx: idleFx, tile: null, shows: {} });
     setRoom(msg.room);
     if (next) set({ modal: next });
     next = null;
@@ -293,6 +304,8 @@ function receive(msg: ServerMsg) {
     setRoom({ ...room, ...msg.patch });
   } else if (msg.t === 'game') {
     pushUpdate(msg.game, msg.events);
+  } else if (msg.t === 'show' && room) {
+    putOn(msg.show);
   } else if (msg.t === 'chat' && room) {
     set({ room: { ...room, chat: [...room.chat.slice(-99), msg.msg] } });
     feel(msg.msg.p, 'talk', 1500);

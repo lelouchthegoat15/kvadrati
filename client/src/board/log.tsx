@@ -87,6 +87,16 @@ export function describe(ev: GameEvent, words: Words, landed?: number): ReactNod
       debt: L('went bankrupt', 'გაკოტრდა'), resigned: L('gave up', 'დანებდა'), left: L('left the game', 'თამაშიდან გავიდა'),
     }[ev.why]}</>;
     case 'win': return <>{did(ev.p)} {L('won the game', 'მოიგო')}</>;
+    case 'admin': {
+      const { change } = ev;
+      const admin = L('Admin', 'ადმინი:');
+      if (change.type === 'cash') return change.amount > 0
+        ? <>{admin} {L('gave', '')} {who(change.player)} <b>+{M(change.amount)}</b></>
+        : <>{admin} {L('took money from', '')} {who(change.player)} <b>{M(change.amount)}</b></>;
+      if (change.type === 'owner') return <>{admin} {L('moved', '')} {tile(change.tile)} → {change.player ? who(change.player) : L('the bank', 'ბანკი')}</>;
+      if (change.type === 'level') return <>{admin} {L('rebuilt', '')} {tile(change.tile)}: {change.level ? T(board.levels[change.level - 1]) : L('no floors', 'სართულების გარეშე')}</>;
+      return <>{admin} {who(change.player)} {change.stuck ? L('goes to the lift', '→ ლიფტი') : L('may leave the lift', 'ლიფტიდან გამოვიდა')}</>;
+    }
     default: return null; // turn, bid: visible elsewhere
   }
 }

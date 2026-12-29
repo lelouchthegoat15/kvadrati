@@ -1,8 +1,9 @@
 // The rules. Pure logic on plain JSON: the server calls it, nothing here knows about sockets or time.
+import type { AdminChange } from './admin.ts';
 import { NOTICE_EVERY, NOTICES } from './notices.ts';
 import {
-  alive, buildCost, isOwnable, LIFT_FEE, isTradePossible, MAX_GRANTS, MAX_LIFT_TRIES, MIN_RAISE, mortgageValue, netWorth, noticeEffect, ownable, ownerOf,
-  redeemCost, rentOf, sellValue, tilesOf, TOWER, unbuildRefund, whyNotBuild, whyNotMortgage, whyNotRedeem, whyNotSell,
+  alive, buildCost, isOwnable, LIFT_FEE, isTradePossible, MAX_GRANTS, MAX_LIFT_TRIES, MIN_RAISE, mortgageValue, netWorth, noticeEffect, ownable, ownerOf, ownsSet,
+  redeemCost, rentOf, sellValue, siblings, tilesOf, TOWER, unbuildRefund, whyNotBuild, whyNotMortgage, whyNotRedeem, whyNotSell,
   whyNotUnbuild,
 } from './queries.ts';
 import type {
@@ -646,6 +647,59 @@ function manage(run: Run, p: PlayerState, type: 'build' | 'unbuild' | 'mortgage'
     }
   }
 }
+
+/** The owner of the site steps in. Everybody reads about it in the log. */
+function stepIn(run: Run, c: AdminChange): boolean {
+  const { g, events } = run;
+  const s = g.state;
+  const isPlaying = (id: string) => Object.hasOwn(s.players, id) && !s.players[id].out;
+  if (s.phase === 'over' || (c.type !== 'level' && c.player !== null && !isPlaying(c.player))) return false;
+  switch (c.type) {
+    case 'cash': {
+      const p = s.players[c.player];
+      const amount = Math.max(c.amount, -Math.max(0, p.cash));
+      if (!amount) return false;
+      p.cash += amount;
+      events.push({ e: 'admin', change: { ...c, amount } });
+      break;
+    }
+    case 'owner': {
+      const owner = ownerOf(g, c.tile);
+      if (!ownable(g, c.tile) || owner === c.player || s.auction?.tile === c.tile) return false;
+      for (const i of siblings(g, c.tile)) if (s.owned[i]) s.owned[i].level = 0; // floors only stand on a whole set
+      if (c.player === null) delete s.owned[c.tile];
+      else s.owned[c.tile] = { owner: c.player, level: 0, mortgaged: s.owned[c.tile]?.mortgaged ?? false };
+      events.push({ e: 'admin', change: c });
+      if (s.phase === 'buy' && s.players[s.turn].pos === c.tile) settle(run); // it is no longer for sale
+      break;
+    }
+    case 'level': {
+      const owner = ownerOf(g, c.tile);
+      if (!owner || g.board.tiles[c.tile].kind !== 'property' || !ownsSet(g, owner, c.tile)) return false;
+      if (siblings(g, c.tile).some((i) => s.owned[i].mortgaged) || s.owned[c.tile].level === c.level) return false;
+      s.owned[c.tile].level = c.level;
+      events.push({ e: 'admin', change: c });
+      break;
+    }
+    case 'lift': {
+      const p = s.players[c.player];
+      if ((p.stuck !== null) === c.stuck) return false;
+      events.push({ e: 'admin', change: c });
+      if (!c.stuck) {
+        p.stuck = null;
+        break;
+      }
+      const { doubles } = s;
+      getStuck(run, p, 'card');
+      if (s.turn !== p.id) s.doubles = doubles;
+      else if (s.phase === 'buy') settle(run);
+    }
+  }
+  dropDeadTrades(run);
+  return true;
+}
+
+export const adminChange = (game: ServerGame, change: AdminChange, ctx: Ctx) => attempt(game, ctx, (run) => stepIn(run, change));
 
 const canAct = (game: Game, player: string) =>
   game.state.phase !== 'over' && Object.hasOwn(game.state.players, player) && !game.state.players[player].out;
